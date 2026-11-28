@@ -11,9 +11,14 @@ import edu.princeton.cs.algs4.SeparateChainingHashST;
 
 public class UI {
 	private static final int CELL_PIXEL_SIZE = 50;
-
+	private static boolean enabled = true;
+	
+	public static void setEnabled(boolean e) {
+		enabled = e;
+	}
 	// Call once before the game starts
 	public static void init(Board board) {
+		if(!enabled) return;
 		int width = board.getWidth();
 		int height = board.getHeight();
 		StdDraw.setCanvasSize(width * CELL_PIXEL_SIZE, height * CELL_PIXEL_SIZE);
@@ -25,6 +30,7 @@ public class UI {
 	}
 
 	public static void drawBoard(Block block, Board board) {
+		if(!enabled) return;
 		StdDraw.clear(Color.DARK_GRAY);
 
 		// Floor tiles
@@ -56,12 +62,14 @@ public class UI {
 	}
 
 	public static void drawWinScreen() {
+		if(!enabled) return;
 		StdDraw.setPenColor(Color.GREEN);
 		StdDraw.filledSquare(0, 0, 1);
 		StdDraw.show();
 	}
 
 	public static void drawLoseScreen() {
+		if(!enabled) return;
 		StdDraw.setPenColor(Color.RED);
 		StdDraw.filledSquare(0, 0, 1);
 		StdDraw.show();
@@ -82,6 +90,7 @@ public class UI {
 	
 	// NOTE: This is separate from drawing the board (Or rest of the screen) in order to make this a toggleable option by the user.
 	public static void drawGraph(Board board) {
+		if(!enabled) return;
 		SeparateChainingHashST<Point, ArrayList<Integer>> pointToOccupantVertices = new SeparateChainingHashST<>();
 		
 		/// The movement logic of the game makes it so that, even in one place, multiple positions can exist, as such, they

@@ -1,56 +1,76 @@
 package TeamProject;
-
+/**
+ * Represents the player-controlled block in the game.
+ * A Block tracks its own position on the board and reacts to movement
+ * by checking whether the move caused the player to win, lose, or keep playing.
+ * @author joshualaxman + NathanPhillips
+ */
 public class Block {
-	private Board board;
-	private Position position; // Position of the block in the grid
+	Board board;   // The board this block is moving on (used to check fail/win tiles)
+	Position position;  // Position of the block in the grid (may cover 1 or 2 cells)
 	private final Position startingPosition;
-
+	
+	/**
+	 * Creates a block at a starting position on the given board.
+	 *
+	 * @param pos the block's starting position
+	 * @param board the board the block will move on
+	 */
 	public Block(Position position, Board board) {
-		this.board = board;
 		this.position = position;
+		this.board = board;
 		this.startingPosition = position;
 	}
 
+	/**
+	 * @return the block's current position (used by the UI to draw it)
+	 */
 	public Position getPosition() {
-		return this.position;
+		return position;
 	}
 	
 	public Position getStartingPosition() {
 		return this.startingPosition;
 	}
 
-	public void moveUp() {
-		this.move(Direction.UP);
-	}
+	// Public movement methods: each one just picks a direction and
+	// delegates to the shared move() helper.
+	public void moveUp()    { move(Direction.UP); }
+	public void moveDown()  { move(Direction.DOWN); }
+	public void moveLeft()  { move(Direction.LEFT); }
+	public void moveRight() { move(Direction.RIGHT); }
 
-	public void moveDown() {
-		this.move(Direction.DOWN);
-	}
-
-	public void moveLeft() {
-		this.move(Direction.LEFT);
-	}
-
-	public void moveRight() {
-		this.move(Direction.RIGHT);
-	}
-
+	/**
+	 * Moves the block one step in the given direction, then checks
+	 * what that move resulted in.
+	 *
+	 * @param direction the direction to move
+	 */
 	public void move(Direction direction) {
+		// Compute the new position (goToDirection returns the updated Position)
 		this.position = this.position.goToDirection(direction);
-		this.checkState();
+		// See if the new position is a loss, a win, or just a normal move
+		checkState();
 	}
 
+	/**
+	 * Checks the block's current position against the board and
+	 * triggers the appropriate game outcome.
+	 */
 	private void checkState() {
-		if (this.board.isFailurePosition(this.position)) {
+		// Block fell off the board or onto an invalid tile: game lost
+		if (board.isFailurePosition(position)) {
 			Game.lostGame();
-			return;
+			return; // Stop here so we don't redraw the normal board over the lose screen
 		}
 
-		if (this.board.isWinPosition(this.position)) {
+		// Block is standing on the goal tile: game won
+		if (board.isWinPosition(position)) {
 			Game.wonGame();
-			return;
+			return; // Stop here so we don't redraw the normal board over the win screen
 		}
 
+		// Neither won nor lost: redraw the board with the block's new position
 		UI.drawBoard(this, board);
 		UI.drawGraph(board);
 	}
