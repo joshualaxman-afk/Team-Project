@@ -1,3 +1,7 @@
 package TeamProject;
+/**
+ * this is an enum to hold the rotation of the block
+ * where ONE is vertical, HORIZ is the block laying left to right, and VERT is the block laying up to down.
+ */
 
 public enum PositionType { ONE, HORIZ, VERT }
