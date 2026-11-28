@@ -59,6 +59,7 @@ public class Board {
 		if (point.y() < 0 || point.y() >= board.length || point.x() < 0 || point.x() >= board[0].length) {
 			return false;
 		}
+		
 		return this.board[point.y()][point.x()] || point.equals(this.winPoint);
 	}
 
@@ -119,7 +120,7 @@ public class Board {
 		while(!positionsToBuild.isEmpty()) {
 			Position position = positionsToBuild.remove(positionsToBuild.size() - 1);
 			if(this.isFailurePosition(position) || (
-					positionsToBuild.size() > 1 && this.isWinPosition(position)
+				positionsToBuild.size() > 1 && this.isWinPosition(position)
 			)) {
 				continue;
 			}
@@ -137,8 +138,7 @@ public class Board {
 				Position newPosition = position.goToDirection(direction);
 				if(
 					newPosition.equals(position) ||	
-					this.isFailurePosition(newPosition) || 
-					this.positionToVertex.contains(newPosition)
+					this.isFailurePosition(newPosition)
 				) {
 					continue;
 				}
@@ -146,13 +146,17 @@ public class Board {
 				this.positionPairToDirection.put(new Pair<>(position, newPosition), direction);
 				this.positionPairToDirection.put(new Pair<>(newPosition, position), direction.flip());
 				
+				boolean wasntAddedBefore = false;
 				Integer newVertex = this.positionToVertex.get(newPosition);
 				if(newVertex == null) {
+					wasntAddedBefore = true;
 					newVertex = addNewVertexWithPosition.apply(newPosition);
 				}
 				
 				vertexToAdjacentVertices.get(vertex).add(newVertex);
-				positionsToBuild.add(newPosition);
+				if(wasntAddedBefore) {
+					positionsToBuild.add(newPosition);
+				}
 			}
 		}
 		
@@ -166,22 +170,21 @@ public class Board {
 		}
 	}
 	
-	public Queue<Direction> solveBoard(Position startPosition) {
-		Queue<Direction> result = new Queue<>();
+	public ArrayList<Direction> solveBoard(Position startPosition) {
+		ArrayList<Direction> result = new ArrayList<>();
 		int startVertex = this.positionToVertex.get(startPosition);
+		int endVertex = this.positionToVertex.get(new Position(this.winPoint));
 		BreadthFirstPaths bfs = new BreadthFirstPaths(this.positionGraph, startVertex);
 
-		int pastVertex = -1;
-		for (Integer vertex : bfs.pathTo(startVertex)) {
-
-			// INVARIANT: edges is in order starting from the start (or current) position
-			// and will go to the end position in that order. I don't know if this can be
-			// guaranteed.
-			Position pastPosition = this.vertexToPosition.get(pastVertex);
+		Position pastPosition = startPosition;
+		for (Integer vertex : bfs.pathTo(endVertex)) {
 			Position currentPosition = this.vertexToPosition.get(vertex);
-			result.enqueue(this.positionPairToDirection.get(new Pair<>(pastPosition, currentPosition)));
+			if(currentPosition.equals(pastPosition)) {
+				continue;
+			}
 			
-			pastVertex = vertex;
+			result.add(this.positionPairToDirection.get(new Pair<>(pastPosition, currentPosition)));
+			pastPosition = currentPosition;
 		}
 		
 		return result;

@@ -35,7 +35,7 @@ public class Block {
 		this.move(Direction.RIGHT);
 	}
 
-	private void move(Direction direction) {
+	public void move(Direction direction) {
 		this.position = this.position.goToDirection(direction);
 		this.checkState();
 	}

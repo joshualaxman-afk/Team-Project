@@ -1,6 +1,9 @@
 package TeamProject;
 
+import java.util.ArrayList;
+
 import edu.princeton.cs.algs4.StdDraw;
+import edu.princeton.cs.algs4.StdOut;
 
 public class Game {
 	private static boolean gameOver = false;
@@ -20,6 +23,14 @@ public class Game {
 		UI.init(board);
 		UI.drawBoard(block, board);
 		UI.drawGraph(board);
+ArrayList<Direction> solution = board.solveBoard(block.getStartingPosition());
+//Direction[] solution = { 
+//Direction.UP, Direction.RIGHT, Direction.RIGHT, Direction.RIGHT, Direction.RIGHT, Direction.RIGHT, Direction.UP};
+StdOut.println(solution);
+for(Direction direction : solution) {
+block.move(direction);
+StdDraw.pause(300);
+}
 		while (!gameOver) {
 			if (StdDraw.hasNextKeyTyped()) {
 				switch (StdDraw.nextKeyTyped()) {
