@@ -28,8 +28,8 @@ ArrayList<Direction> solution = board.solveBoard(block.getStartingPosition());
 //Direction.UP, Direction.RIGHT, Direction.RIGHT, Direction.RIGHT, Direction.RIGHT, Direction.RIGHT, Direction.UP};
 StdOut.println(solution);
 for(Direction direction : solution) {
-block.move(direction);
-StdDraw.pause(300);
+//block.move(direction);
+//StdDraw.pause(300);
 }
 		while (!gameOver) {
 			if (StdDraw.hasNextKeyTyped()) {
