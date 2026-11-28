@@ -1,124 +1,146 @@
 package TeamProject;
 
 import java.awt.Color;
+import java.util.ArrayList;
 
+import edu.princeton.cs.algs4.Graph;
+import edu.princeton.cs.algs4.StdOut;
 import edu.princeton.cs.algs4.StdDraw;
-/**
- * This is the class that draw the UI of the board
- * it uses StdDraw from algs4
- * @author joshualaxman + NathanPhillips
- */
+import edu.princeton.cs.algs4.Queue;
+import edu.princeton.cs.algs4.SeparateChainingHashST;
+
 public class UI {
-	// When false, it won't draw the screen. Turned off for some testing.
+	private static final int CELL_PIXEL_SIZE = 50;
 	private static boolean enabled = true;
 	
-	// Size of one grid cell in pixels; the canvas is sized as (cells * CELL_PIXELS)
-	private static final int CELL_PIXELS = 50;
-	// Center of the board in drawing coordinates, used to place win/lose text
-	private static double centerX, centerY;
+	public static void setEnabled(boolean e) {
+		enabled = e;
+	}
+	// Call once before the game starts
+	public static void init(Board board) {
+		if(!enabled) return;
+		int width = board.getWidth();
+		int height = board.getHeight();
+		StdDraw.setCanvasSize(width * CELL_PIXEL_SIZE, height * CELL_PIXEL_SIZE);
+
+		// Cell centers land on integer coordinates
+		StdDraw.setXscale(-0.5, width - 0.5);
+		StdDraw.setYscale(-0.5, height - 0.5);
+		StdDraw.enableDoubleBuffering(); // Avoids flicker
+	}
+
+	public static void drawBoard(Block block, Board board) {
+		if(!enabled) return;
+		StdDraw.clear(Color.DARK_GRAY);
+
+		// Floor tiles
+		StdDraw.setPenColor(Color.LIGHT_GRAY);
+		for (int y = 0; y < board.getHeight(); y++) {
+			for (int x = 0; x < board.getWidth(); x++) {
+				if (board.hasBlockAt(x, y)) {
+					StdDraw.filledSquare(x, y, 0.48); // <0.5 leaves a grid gap
+				}
+			}
+		}
+
+		// Goal tile
+		Point win = board.getWinPoint();
+		if (win != null) {
+			StdDraw.setPenColor(Color.RED);
+			StdDraw.filledSquare(win.x(), win.y(), 0.48);
+		}
+
+		if(block != null) {
+			// The player's block (1 or 2 cells)
+			StdDraw.setPenColor(Color.ORANGE);
+			for (Point p : block.getPosition().points()) {
+				StdDraw.filledSquare(p.x(), p.y(), 0.45);
+			}
+		}
+
+		StdDraw.show();
+	}
+
+	public static void drawWinScreen() {
+		if(!enabled) return;
+		StdDraw.setPenColor(Color.GREEN);
+		StdDraw.filledSquare(0, 0, 1);
+		StdDraw.show();
+	}
+
+	public static void drawLoseScreen() {
+		if(!enabled) return;
+		StdDraw.setPenColor(Color.RED);
+		StdDraw.filledSquare(0, 0, 1);
+		StdDraw.show();
+	}
 	
-	//Setter for enabled
-    public static void setEnabled(boolean value) { enabled = value; }
-
-    /**
-     * Sets up the StdDraw canvas for the given board.
-     * Call once before the game starts.
-     *
-     * @param board the board whose dimensions determine the canvas size
-     */
-    public static void init(Board board) {
-    	if(!enabled) return;
-        int w = board.getWidth();
-        int h = board.getHeight();
-        // Cells run from 0 to size-1, so the middle is (size-1)/2
-        centerX = (w-1)/2.0;
-        centerY = (h-1)/2.0;
-        StdDraw.setCanvasSize(w * CELL_PIXELS, h * CELL_PIXELS);
-        // Cell centers land on integer coordinates
-        // (the -0.5 offset makes each cell span x-0.5 to x+0.5)
-        StdDraw.setXscale(-0.5, w - 0.5);
-        StdDraw.setYscale(-0.5, h - 0.5);
-        StdDraw.enableDoubleBuffering(); // avoids flicker
-    }
-
-    /**
-     * Draws one full frame: background, floor tiles, goal, and the player's block.
-     * Everything is drawn off-screen and then flushed with show().
-     *
-     * @param block the player's block (supplies the cells to draw)
-     * @param board the board (supplies floor tiles and goal location)
-     */
-    public static void drawBoard(Block block, Board board) {
-    	if(!enabled) return;
-        // Clearing to dark gray also provides the background behind the tiles
-        StdDraw.clear(Color.DARK_GRAY);
-
-        // Floor tiles
-        StdDraw.setPenColor(Color.LIGHT_GRAY);
-        for (int y = 0; y < board.getHeight(); y++) {
-            for (int x = 0; x < board.getWidth(); x++) {
-                if (board.hasBlockAt(x, y)) {
-                    StdDraw.filledSquare(x, y, 0.48); // <0.5 leaves a grid gap
-                }
-            }
-        }
-
-        // Goal tile (drawn in red; null-checked since a level may have no goal)
-        Point win = board.getWinPoint();
-        if (win != null) {
-            StdDraw.setPenColor(Color.RED);
-            StdDraw.filledSquare(win.x(), win.y(), 0.48);
-        }
-
-        // The player's block (1 or 2 cells), drawn slightly smaller than a tile
-        // so the tile underneath is still visible around it
-        StdDraw.setPenColor(Color.ORANGE);
-        for (Point p : block.getPosition().points()) {
-            StdDraw.filledSquare(p.x(), p.y(), 0.45);
-        }
-
-        // Make the finished frame visible (required with double buffering)
-        StdDraw.show();
-    }	
-    
-    /**
-     * Fills the screen with magenta and shows "You Win".
-     */
-    public static void winScreen() {
-    	if(!enabled) return;
+	private static class DoublePoint {
+		public double x, y;
+		public DoublePoint(double x, double y) {
+			this.x = x;
+			this.y = y;
+		}
+		
+		@Override
+		public String toString() {
+			return String.format("%f, %f", this.x, this.y);
+		}
+	}
+	
+	// NOTE: This is separate from drawing the board (Or rest of the screen) in order to make this a toggleable option by the user.
+	public static void drawGraph(Board board) {
+		if(!enabled) return;
+		SeparateChainingHashST<Point, ArrayList<Integer>> pointToOccupantVertices = new SeparateChainingHashST<>();
+		
+		/// The movement logic of the game makes it so that, even in one place, multiple positions can exist, as such, they
+		/// need space to fit in the board for the graph.
+		Graph positionGraph = board.getPositionGraph();
+	 	for(int i = 0; i < positionGraph.V(); i++) {
+	 		Point currentPoint = Point.positionToMinPoint(board.getVertexToPosition(i));
+	 		ArrayList<Integer> currentVertices = pointToOccupantVertices.get(currentPoint);
+			if(currentVertices == null) {
+				currentVertices = new ArrayList<>();
+				pointToOccupantVertices.put(currentPoint, currentVertices);
+			}
+    		
+			currentVertices.add(i);
+		}
+    	
+    	/// Figure out where the points are, so that lines can be drawn to them.
+    	DoublePoint[] vertexToDoublePoint = new DoublePoint[positionGraph.V()];
+    	for(int i = 0; i < positionGraph.V(); i++) {
+    		Point currentPoint = Point.positionToMinPoint(board.getVertexToPosition(i));
+    		ArrayList<Integer> occupantVertices = pointToOccupantVertices.get(currentPoint);
+    		int maxOccupancy = occupantVertices.size();
+    		int width = (int)(Math.sqrt(maxOccupancy));
+    		double startX = (double)(currentPoint.x());
+    		double startY = (double)(currentPoint.y());
+    		double sizeX = 1 / width;
+    		double sizeY = 1 / (width + 1); // Add one for possible remainder.
+    		for(int j = 0; j < maxOccupancy; j++) {
+	    		double x = ((j % width) * sizeX) + startX;
+	    		double y = ((int)(j / width) * sizeY) + startY;
+	    		
+	    		vertexToDoublePoint[occupantVertices.get(j)] = new DoublePoint(x, y);
+    		}
+    	}
+    	
+    	/// Draw dots and their corresponding lines.
     	StdDraw.setPenColor(Color.MAGENTA);
-    	// Oversized square so it covers the whole canvas regardless of board size
-    	StdDraw.filledSquare(0.5, 0.5, 8);
-    	StdDraw.setPenColor(Color.white);
-    	StdDraw.text(centerX, centerY, "You Win");
-    	StdDraw.show();
-    }
-    
-    /**
-     * Fills the screen with red and shows "You Lose".
-     */
-    public static void loseScreen() {
-    	if(!enabled) return;
-    	StdDraw.setPenColor(Color.red);
-    	// Oversized square so it covers the whole canvas regardless of board size
-    	StdDraw.filledSquare(0.5, 0.5, 8);
-    	StdDraw.setPenColor(Color.white);
-    	StdDraw.text(centerX, centerY, "You Lose");
-    	StdDraw.show();
-    }
-    
-    /**
-     * TODO: not implemented yet. Intended to display a title/start screen.
-     */
-    public static void titleScreen() {
+    	StdDraw.setPenRadius(0.01);
+    	for(int i = 0; i < positionGraph.V(); i++) {
+			DoublePoint currentPoint = vertexToDoublePoint[i];
+			for(Integer adjacentVertex : positionGraph.adj(i)) {
+    			DoublePoint adjacentPoint = vertexToDoublePoint[adjacentVertex];
+    			StdDraw.line(currentPoint.x, currentPoint.y, adjacentPoint.x, adjacentPoint.y);
+			}
+		}
+	
+    	for(DoublePoint point : vertexToDoublePoint) {
+    		StdDraw.filledCircle(point.x, point.y, 0.20);
+    	}
     	
-    }
-    
-    /**
-     * TODO: not implemented yet. Intended to display a graph visualization
-     * (likely of the solver's search states).
-     */
-    public static void graphScreen() {
-    	
+    	StdDraw.show();
     }
 }

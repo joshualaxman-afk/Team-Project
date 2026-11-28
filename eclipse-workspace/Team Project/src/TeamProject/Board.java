@@ -6,6 +6,17 @@ package TeamProject;
  * indexed as board[y][x], where true means a floor tile exists at that cell.
  * @author joshualaxman + NathanPhillips
  */
+import java.util.ArrayList;
+import java.util.function.Function;
+
+import edu.princeton.cs.algs4.Bag;
+import edu.princeton.cs.algs4.BreadthFirstPaths;
+import edu.princeton.cs.algs4.Edge;
+import edu.princeton.cs.algs4.Graph;
+import edu.princeton.cs.algs4.Queue;
+import edu.princeton.cs.algs4.SeparateChainingHashST;
+import edu.princeton.cs.algs4.StdOut;
+
 public class Board {
 	private Point winPoint;     // The goal cell the block must stand on (upright) to win
 	private boolean[][] board;  // board[y][x] is true if there is a floor tile at (x, y)
@@ -60,6 +71,8 @@ public class Board {
 		if(!hasWinPoint) {
 			this.winPoint = new Point(-1,-1);
 		}
+		this.buildGraph();
+
 	}
 
 	/** @return the number of columns in the grid */
@@ -137,5 +150,108 @@ public class Board {
 
 		Point point = position.points()[0];
 		return point.equals(winPoint);
+	}
+	
+	private Graph positionGraph = null;
+	public Graph getPositionGraph() {
+		return this.positionGraph;
+	}
+	
+	private ArrayList<Position> vertexToPosition = new ArrayList<>();
+	public Position getVertexToPosition(int vertex) {
+		return this.vertexToPosition.get(vertex);
+	}
+	
+	private SeparateChainingHashST<Position, Integer> positionToVertex = new SeparateChainingHashST<>();
+	
+	private static record Pair<Type>(Type first, Type second) {}
+	private SeparateChainingHashST<Pair<Position>, Direction> positionPairToDirection = new SeparateChainingHashST<>();
+	private void buildGraph() {
+		
+		/// Build out the dynamic adjacency list.
+		// NOTE: The algs4 {@code Graph} has a fixed adjacent array, which is fundamentally incompatible with buildGraph(). As such, an
+		// adjacency list is built first and then converted into a Graph to BreadthFirstPaths can read it.
+		ArrayList<ArrayList<Integer>> vertexToAdjacentVertices = new ArrayList<>();	
+		Function<Position, Integer> addNewVertexWithPosition = (position) -> {
+			Integer result = vertexToAdjacentVertices.size();
+			vertexToAdjacentVertices.add(new ArrayList<Integer>());
+			this.vertexToPosition.add(position);
+			this.positionToVertex.put(position, result);
+			return result;
+		};
+		
+		ArrayList<Position> positionsToBuild = new ArrayList<>();
+		positionsToBuild.add(new Position(this.winPoint));
+		while(!positionsToBuild.isEmpty()) {
+			Position position = positionsToBuild.remove(positionsToBuild.size() - 1);
+			if(this.isFailurePosition(position) || (
+				positionsToBuild.size() > 1 && this.isWinPosition(position)
+			)) {
+				continue;
+			}
+			
+			Integer vertex = this.positionToVertex.get(position);
+			if(vertex != null && vertexToAdjacentVertices.get(vertex).size() > 0) {
+				continue;
+			}
+			
+			if(vertex == null) {
+				vertex = addNewVertexWithPosition.apply(position);
+			}
+			
+			for(Direction direction : Direction.values()) {
+				Position newPosition = position.goToDirection(direction);
+				if(
+					newPosition.equals(position) ||	
+					this.isFailurePosition(newPosition)
+				) {
+					continue;
+				}
+				
+				this.positionPairToDirection.put(new Pair<>(position, newPosition), direction);
+				this.positionPairToDirection.put(new Pair<>(newPosition, position), direction.flip());
+				
+				boolean wasntAddedBefore = false;
+				Integer newVertex = this.positionToVertex.get(newPosition);
+				if(newVertex == null) {
+					wasntAddedBefore = true;
+					newVertex = addNewVertexWithPosition.apply(newPosition);
+				}
+				
+				vertexToAdjacentVertices.get(vertex).add(newVertex);
+				if(wasntAddedBefore) {
+					positionsToBuild.add(newPosition);
+				}
+			}
+		}
+		
+		/// Use that dynamic adjacency list and put it into a graph.
+		this.positionGraph = new Graph(vertexToAdjacentVertices.size());
+		for(int i = 0; i < vertexToAdjacentVertices.size(); i++) {
+			ArrayList<Integer> adjacentVertices = vertexToAdjacentVertices.get(i);
+			for(Integer adjacentVertex : adjacentVertices) {
+				this.positionGraph.addEdge(i, adjacentVertex);
+			}
+		}
+	}
+	
+	public ArrayList<Direction> solveBoard(Position startPosition) {
+		ArrayList<Direction> result = new ArrayList<>();
+		int startVertex = this.positionToVertex.get(startPosition);
+		int endVertex = this.positionToVertex.get(new Position(this.winPoint));
+		BreadthFirstPaths bfs = new BreadthFirstPaths(this.positionGraph, startVertex);
+
+		Position pastPosition = startPosition;
+		for (Integer vertex : bfs.pathTo(endVertex)) {
+			Position currentPosition = this.vertexToPosition.get(vertex);
+			if(currentPosition.equals(pastPosition)) {
+				continue;
+			}
+			
+			result.add(this.positionPairToDirection.get(new Pair<>(pastPosition, currentPosition)));
+			pastPosition = currentPosition;
+		}
+		
+		return result;
 	}
 }

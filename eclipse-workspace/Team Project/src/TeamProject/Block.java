@@ -7,24 +7,30 @@ package TeamProject;
  */
 public class Block {
 	Board board;   // The board this block is moving on (used to check fail/win tiles)
-	Position pos;  // Position of the block in the grid (may cover 1 or 2 cells)
-
+	Position position;  // Position of the block in the grid (may cover 1 or 2 cells)
+	private final Position startingPosition;
+	
 	/**
 	 * Creates a block at a starting position on the given board.
 	 *
 	 * @param pos the block's starting position
 	 * @param board the board the block will move on
 	 */
-	public Block(Position pos, Board board) {
-		this.pos = pos;
+	public Block(Position position, Board board) {
+		this.position = position;
 		this.board = board;
+		this.startingPosition = position;
 	}
 
 	/**
 	 * @return the block's current position (used by the UI to draw it)
 	 */
 	public Position getPosition() {
-		return pos;
+		return position;
+	}
+	
+	public Position getStartingPosition() {
+		return this.startingPosition;
 	}
 
 	// Public movement methods: each one just picks a direction and
@@ -40,9 +46,9 @@ public class Block {
 	 *
 	 * @param direction the direction to move
 	 */
-	private void move(Direction direction) {
+	public void move(Direction direction) {
 		// Compute the new position (goToDirection returns the updated Position)
-		this.pos = this.pos.goToDirection(direction);
+		this.position = this.position.goToDirection(direction);
 		// See if the new position is a loss, a win, or just a normal move
 		checkState();
 	}
@@ -53,18 +59,19 @@ public class Block {
 	 */
 	private void checkState() {
 		// Block fell off the board or onto an invalid tile: game lost
-		if (board.isFailurePosition(pos)) {
+		if (board.isFailurePosition(position)) {
 			Game.lostGame();
 			return; // Stop here so we don't redraw the normal board over the lose screen
 		}
 
 		// Block is standing on the goal tile: game won
-		if (board.isWinPosition(pos)) {
+		if (board.isWinPosition(position)) {
 			Game.wonGame();
 			return; // Stop here so we don't redraw the normal board over the win screen
 		}
 
 		// Neither won nor lost: redraw the board with the block's new position
 		UI.drawBoard(this, board);
+		UI.drawGraph(board);
 	}
 }
