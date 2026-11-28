@@ -44,10 +44,12 @@ public class UI {
 			StdDraw.filledSquare(win.x(), win.y(), 0.48);
 		}
 
-		// The player's block (1 or 2 cells)
-		StdDraw.setPenColor(Color.ORANGE);
-		for (Point p : block.getPosition().points()) {
-			StdDraw.filledSquare(p.x(), p.y(), 0.45);
+		if(block != null) {
+			// The player's block (1 or 2 cells)
+			StdDraw.setPenColor(Color.ORANGE);
+			for (Point p : block.getPosition().points()) {
+				StdDraw.filledSquare(p.x(), p.y(), 0.45);
+			}
 		}
 
 		StdDraw.show();
@@ -56,84 +58,80 @@ public class UI {
 	public static void drawWinScreen() {
 		StdDraw.setPenColor(Color.GREEN);
 		StdDraw.filledSquare(0, 0, 1);
+		StdDraw.show();
 	}
 
 	public static void drawLoseScreen() {
 		StdDraw.setPenColor(Color.RED);
 		StdDraw.filledSquare(0, 0, 1);
+		StdDraw.show();
 	}
 	
-	// TODO: Put all the hash tables into this record and rename it to VertexDrawInfo.
-	private static record VertexAndDoublePoint(int vertex, double x, double y) {}
-	
-	private static int findVertexInVertexAndDoublePoints(int targetVertex, ArrayList<VertexAndDoublePoint> vertexAndDoublePoints) {
-		for(int i = 0; i < vertexAndDoublePoints.size(); i++) {
-			if(vertexAndDoublePoints.get(i).vertex() == targetVertex) {
-				return i;
-			}
+	private static class DoublePoint {
+		public double x, y;
+		public DoublePoint(double x, double y) {
+			this.x = x;
+			this.y = y;
 		}
 		
-		return -1;
+		@Override
+		public String toString() {
+			return String.format("%f, %f", this.x, this.y);
+		}
 	}
-
+	
 	// NOTE: This is separate from drawing the board (Or rest of the screen) in order to make this a toggleable option by the user.
 	public static void drawGraph(Board board) {
+		SeparateChainingHashST<Point, ArrayList<Integer>> pointToOccupantVertices = new SeparateChainingHashST<>();
 		
 		/// The movement logic of the game makes it so that, even in one place, multiple positions can exist, as such, they
 		/// need space to fit in the board for the graph.
-		SeparateChainingHashST<Point, Integer> pointToVertexOccupants = new SeparateChainingHashST<>();
 		Graph positionGraph = board.getPositionGraph();
 	 	for(int i = 0; i < positionGraph.V(); i++) {
 	 		Point currentPoint = Point.positionToMinPoint(board.getVertexToPosition(i));
-	 		Integer originalPoints = pointToVertexOccupants.get(currentPoint);
-			if(originalPoints == null) {
-	 			originalPoints = 0;
+	 		ArrayList<Integer> currentVertices = pointToOccupantVertices.get(currentPoint);
+			if(currentVertices == null) {
+				currentVertices = new ArrayList<>();
+				pointToOccupantVertices.put(currentPoint, currentVertices);
 			}
     		
-			pointToVertexOccupants.put(currentPoint, originalPoints + 1);
+			currentVertices.add(i);
 		}
     	
-    	/// In order to be able to fit multiple vertices in the same board cell, we need to be able to know how many we started out with,
-    	/// and how many are left. This way, we know how to give them all equal space. In order to do this, a copy is made.
-    	SeparateChainingHashST<Point, Integer> pointToUndrawnVertexOccupants = new SeparateChainingHashST<>();
-    	for(Point point : pointToVertexOccupants.keys()) {
-    		pointToUndrawnVertexOccupants.put(point, pointToVertexOccupants.get(point));
-    	}
-    	
     	/// Figure out where the points are, so that lines can be drawn to them.
-    	SeparateChainingHashST<Point, ArrayList<VertexAndDoublePoint>> pointToVertexAndDoublePoints = new SeparateChainingHashST<>();
+    	DoublePoint[] vertexToDoublePoint = new DoublePoint[positionGraph.V()];
     	for(int i = 0; i < positionGraph.V(); i++) {
     		Point currentPoint = Point.positionToMinPoint(board.getVertexToPosition(i));
-    		int maxOccupancy = pointToVertexOccupants.get(currentPoint);
-    		int currentOccupancy = pointToUndrawnVertexOccupants.get(currentPoint);
-    		
-    		if(!pointToVertexAndDoublePoints.contains(currentPoint)) {
-    			pointToVertexAndDoublePoints.put(currentPoint, new ArrayList<>());
-    		}
-    		
-    		ArrayList<VertexAndDoublePoint> currentVertexAndDoublePoints = pointToVertexAndDoublePoints.get(currentPoint);
-    		if(findVertexInVertexAndDoublePoints(i, currentVertexAndDoublePoints) != -1) {
-    			continue;
-    		}
-    		
+    		ArrayList<Integer> occupantVertices = pointToOccupantVertices.get(currentPoint);
+    		int maxOccupancy = occupantVertices.size();
     		int width = (int)(Math.sqrt(maxOccupancy));
-    	
-    		double startX = (double)(currentPoint.x()) * CELL_PIXEL_SIZE;
-    		double startY = (double)(currentPoint.y()) * CELL_PIXEL_SIZE;
-    		double sizeX = (double)(CELL_PIXEL_SIZE) / width;
-    		double sizeY = (double)(CELL_PIXEL_SIZE) / (width + 1); // Add one for possible remainder.
-    		double x = ((currentOccupancy % width) * sizeX) + startX;
-    		double y = ((int)(currentOccupancy / width) * sizeY) + startY;
-    		currentVertexAndDoublePoints.add(new VertexAndDoublePoint(i, x, y));
-    		
-    		pointToUndrawnVertexOccupants.put(currentPoint, currentOccupancy - 1);
+    		double startX = (double)(currentPoint.x());
+    		double startY = (double)(currentPoint.y());
+    		double sizeX = 1 / width;
+    		double sizeY = 1 / (width + 1); // Add one for possible remainder.
+    		for(int j = 0; j < maxOccupancy; j++) {
+	    		double x = ((j % width) * sizeX) + startX;
+	    		double y = ((int)(j / width) * sizeY) + startY;
+	    		
+	    		vertexToDoublePoint[occupantVertices.get(j)] = new DoublePoint(x, y);
+    		}
     	}
     	
     	/// Draw dots and their corresponding lines.
-    	for(Point point : pointToVertexAndDoublePoints.keys()) {
-StdOut.printf("%f, %f\n", point.x(), point.y());
-    		StdDraw.setPenColor(Color.MAGENTA);
-    		StdDraw.filledCircle(point.x(), point.y(), 3);
+    	StdDraw.setPenColor(Color.MAGENTA);
+    	StdDraw.setPenRadius(0.01);
+    	for(int i = 0; i < positionGraph.V(); i++) {
+			DoublePoint currentPoint = vertexToDoublePoint[i];
+			for(Integer adjacentVertex : positionGraph.adj(i)) {
+    			DoublePoint adjacentPoint = vertexToDoublePoint[adjacentVertex];
+    			StdDraw.line(currentPoint.x, currentPoint.y, adjacentPoint.x, adjacentPoint.y);
+			}
+		}
+	
+    	for(DoublePoint point : vertexToDoublePoint) {
+    		StdDraw.filledCircle(point.x, point.y, 0.20);
     	}
+    	
+    	StdDraw.show();
     }
 }

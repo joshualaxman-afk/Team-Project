@@ -1,8 +1,30 @@
 package TeamProject;
 
+import java.util.Arrays;
+
 // INVARIANT: !points[0].equals(points[1]) && points.length <= MAX_POINT_LENGTH && points.length >= 1
-public record Position(Point[] points) {
+public class Position {
 	public static final int MAX_POINT_LENGTH = 2;
+	
+	private final Point[] points;
+	public Point[] points() { 
+		return this.points;
+	}
+	
+	public Position(Point[] points) {
+		if(
+			points.length == 2 && (
+				(points[0].x() == points[1].x() && points[0].y() > points[1].y()) ||
+				(points[0].y() == points[1].y() && points[0].x() > points[1].x())
+			)
+		) {
+			Point tempPoint = points[0];
+			points[0] = points[1];
+			points[1] = tempPoint;
+		}
+		
+		this.points = points;
+	}
 
 	public Position(Point point) {
 		this(new Point[] { point });
@@ -89,5 +111,43 @@ public record Position(Point[] points) {
 
 	public Position goToDirection(Direction direction) {
 		return this.fromOffset(Position.typeToPointOffsets[this.getPositionType().ordinal()][direction.ordinal()]);
+	}
+
+	@Override
+	public boolean equals(Object otherObject) {
+		if (!(otherObject.getClass() == Position.class)) {
+			return false;
+		}
+
+		Position other = (Position) (otherObject);
+		if (other.points().length != this.points().length) {
+			return false;
+		}
+
+		for (int i = 0; i < this.points().length; i++) {
+			if (!this.points()[i].equals(other.points()[i])) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	@Override
+	public int hashCode() {
+		return Arrays.hashCode(this.points());
+	}
+
+	@Override
+	public String toString() {
+		StringBuilder sb = new StringBuilder();
+		sb.append(this.points().length);
+		sb.append(": ");
+		for (Point point : this.points()) {
+			sb.append(point);
+			sb.append(" ");
+		}
+
+		return sb.toString();
 	}
 }

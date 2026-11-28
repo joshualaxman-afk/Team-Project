@@ -52,5 +52,6 @@ public class Block {
 		}
 
 		UI.drawBoard(this, board);
+		UI.drawGraph(board);
 	}
 }

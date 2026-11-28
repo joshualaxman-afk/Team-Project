@@ -39,7 +39,7 @@ public class Board {
 				}
 			}
 		}
-		
+
 		this.buildGraph();
 	}
 
@@ -59,7 +59,7 @@ public class Board {
 		if (point.y() < 0 || point.y() >= board.length || point.x() < 0 || point.x() >= board[0].length) {
 			return false;
 		}
-		return this.board[point.y()][point.x()];
+		return this.board[point.y()][point.x()] || point.equals(this.winPoint);
 	}
 
 	public boolean hasBlockAt(int x, int y) {
@@ -67,10 +67,6 @@ public class Board {
 	}
 
 	public boolean isFailurePosition(Position position) {
-		if(this.isWinPosition(position)) {
-			return false;
-		}
-		
 		for (int i = 0; i < position.points().length; i++) {
 			Point point = position.points()[i];
 			if (!this.hasBlockAt(point)) {
@@ -110,10 +106,21 @@ public class Board {
 		// NOTE: The algs4 {@code Graph} has a fixed adjacent array, which is fundamentally incompatible with buildGraph(). As such, an
 		// adjacency list is built first and then converted into a Graph to BreadthFirstPaths can read it.
 		ArrayList<ArrayList<Integer>> vertexToAdjacentVertices = new ArrayList<>();	
-		Queue<Position> positionsToBuild = new Queue<>();
-		positionsToBuild.enqueue(new Position(this.winPoint));
-		for(Position position : positionsToBuild) {
-			if(this.isFailurePosition(position) || this.isWinPosition(position)) {
+		Function<Position, Integer> addNewVertexWithPosition = (position) -> {
+			Integer result = vertexToAdjacentVertices.size();
+			vertexToAdjacentVertices.add(new ArrayList<Integer>());
+			this.vertexToPosition.add(position);
+			this.positionToVertex.put(position, result);
+			return result;
+		};
+		
+		ArrayList<Position> positionsToBuild = new ArrayList<>();
+		positionsToBuild.add(new Position(this.winPoint));
+		while(!positionsToBuild.isEmpty()) {
+			Position position = positionsToBuild.remove(positionsToBuild.size() - 1);
+			if(this.isFailurePosition(position) || (
+					positionsToBuild.size() > 1 && this.isWinPosition(position)
+			)) {
 				continue;
 			}
 			
@@ -122,29 +129,32 @@ public class Board {
 				continue;
 			}
 			
+			if(vertex == null) {
+				vertex = addNewVertexWithPosition.apply(position);
+			}
+			
 			for(Direction direction : Direction.values()) {
 				Position newPosition = position.goToDirection(direction);
-				if(this.isFailurePosition(newPosition) || this.positionToVertex.contains(newPosition)) {
+				if(
+					newPosition.equals(position) ||	
+					this.isFailurePosition(newPosition) || 
+					this.positionToVertex.contains(newPosition)
+				) {
 					continue;
 				}
 				
 				this.positionPairToDirection.put(new Pair<>(position, newPosition), direction);
 				this.positionPairToDirection.put(new Pair<>(newPosition, position), direction.flip());
 				
-				Integer newVertex = this.positionToVertex.get(position);
+				Integer newVertex = this.positionToVertex.get(newPosition);
 				if(newVertex == null) {
-					newVertex = vertexToAdjacentVertices.size();
-					vertexToAdjacentVertices.add(new ArrayList<Integer>());
-					this.vertexToPosition.add(position);
-					this.positionToVertex.put(position, newVertex);
+					newVertex = addNewVertexWithPosition.apply(newPosition);
 				}
 				
-				vertexToAdjacentVertices.get(this.positionToVertex.get(position)).add(newVertex);
-				positionsToBuild.enqueue(newPosition);
+				vertexToAdjacentVertices.get(vertex).add(newVertex);
+				positionsToBuild.add(newPosition);
 			}
 		}
-		
-StdOut.println(vertexToAdjacentVertices);
 		
 		/// Use that dynamic adjacency list and put it into a graph.
 		this.positionGraph = new Graph(vertexToAdjacentVertices.size());
