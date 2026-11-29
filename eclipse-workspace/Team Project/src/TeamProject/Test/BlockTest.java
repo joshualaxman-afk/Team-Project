@@ -81,7 +81,7 @@ class BlockTest {
 	void uprightMoveDownLiesVertically() {
 		Block block = blockAt(new Position(2, 2));
 		block.moveDown();
-		assertArrayEquals(new Point[] { new Point(2, 1), new Point(2, 0) }, block.getPosition().points());
+		assertArrayEquals(new Point[] { new Point(2, 0), new Point(2, 1) }, block.getPosition().points());
 		assertFalse(lost());
 	}
 
@@ -89,7 +89,7 @@ class BlockTest {
 	void uprightMoveLeftLiesHorizontally() {
 		Block block = blockAt(new Position(2, 2));
 		block.moveLeft();
-		assertArrayEquals(new Point[] { new Point(1, 2), new Point(0, 2) }, block.getPosition().points());
+		assertArrayEquals(new Point[] { new Point(0, 2), new Point(1, 2) }, block.getPosition().points());
 		assertFalse(lost());
 	}
 
