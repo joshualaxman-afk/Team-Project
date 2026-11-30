@@ -116,8 +116,8 @@ public class UI {
     		int width = (int)(Math.sqrt(maxOccupancy));
     		double startX = (double)(currentPoint.x());
     		double startY = (double)(currentPoint.y());
-    		double sizeX = 1 / width;
-    		double sizeY = 1 / (width + 1); // Add one for possible remainder.
+    		double sizeX = 1 / (double)(width);
+    		double sizeY = 1 / (double)(width + 1); // Add one for possible remainder.
     		for(int j = 0; j < maxOccupancy; j++) {
 	    		double x = ((j % width) * sizeX) + startX;
 	    		double y = ((int)(j / width) * sizeY) + startY;
