@@ -7,6 +7,7 @@ package TeamProject;
  * @author joshualaxman + NathanPhillips
  */
 import java.util.ArrayList;
+import java.util.InputMismatchException;
 import java.util.function.Function;
 
 import edu.princeton.cs.algs4.Bag;
@@ -18,17 +19,21 @@ import edu.princeton.cs.algs4.SeparateChainingHashST;
 import edu.princeton.cs.algs4.StdOut;
 
 public class Board {
-	private Point winPoint;     // The goal cell the block must stand on (upright) to win
+	
+	// The point that the player starts at and
+	// the goal cell the block must stand on (upright) to win respectively.
+	private Point startingPoint, winPoint;
 	private boolean[][] board;  // board[y][x] is true if there is a floor tile at (x, y)
-	private boolean hasWinPoint = false;
 
 	/**
 	 * Creates a board directly from an existing tile grid and goal point.
 	 *
+	 * @Param
 	 * @param winPoint the goal cell
 	 * @param hasBlockAt grid of floor tiles, indexed [y][x]
 	 */
-	public Board(Point winPoint, boolean[][] hasBlockAt) {
+	public Board(Point startingPoint, Point winPoint, boolean[][] hasBlockAt) {
+		this.startingPoint = startingPoint;
 		this.winPoint = winPoint;
 		this.board = hasBlockAt;
 	}
@@ -40,10 +45,11 @@ public class Board {
 	 * INVARIANT: blockChar != winChar.
 	 *
 	 * @param boardLines the level layout, top row first
-	 * @param blockChar the character that represents a floor tile (e.g. '#')
-	 * @param winChar the character that represents the goal (e.g. 'G')
+	 * @param blockChar the character that represents a floor tile (e.g. '#'); it has a block underneath.
+	 * @param startingChar, the place where the player starts out at; it has a block underneath.
+	 * @param winChar, the character that represents the goal (e.g. 'G')
 	 */
-	public Board(String[] boardLines, char blockChar, char winChar) {
+	public Board(String[] boardLines, char blockChar, char startingChar, char winChar) throws InputMismatchException {
 		// Height is the number of lines; width is the length of the longest line,
 		// so rows of different lengths are still safely stored in a rectangular grid
 		int sizeX = Integer.MIN_VALUE;
@@ -53,26 +59,36 @@ public class Board {
 		}
 
 		this.board = new boolean[sizeY][sizeX];
+		boolean hasStartingPoint = false, hasWinPoint = false;
 		for (int y = 0; y < boardLines.length; y++) {
 			String line = boardLines[y];
 			for (int x = 0; x < line.length(); x++) {
 				char currentChar = line.charAt(x);
 				// Mark a floor tile only where the character matches blockChar.
 				// Anything else (spaces, the goal char) stays false.
-				this.board[y][x] = currentChar == blockChar;
+				this.board[y][x] = currentChar == blockChar || currentChar == startingChar || currentChar == winChar;
 				// Remember where the goal is
 				if (currentChar == winChar) {
 					hasWinPoint = true;
 					this.winPoint = new Point(x, y);
 				}
+				
+				if(currentChar == startingChar) {
+					hasStartingPoint = true;
+					this.startingPoint = new Point(x, y);
+				}
 			}
 		}
-		//Forces a winPoint to prevent null values
-		if(!hasWinPoint) {
-			this.winPoint = new Point(-1,-1);
+		
+		if(!hasStartingPoint || !hasWinPoint) {
+			throw new InputMismatchException("You are missing either a starting point or a win point in your board lines!");
 		}
+		
 		this.buildGraph();
-
+	}
+	
+	public Board(char blockChar, char startingChar, char winChar, String ...boardLines) {
+		this(boardLines, blockChar, startingChar, winChar);
 	}
 
 	/** @return the number of columns in the grid */
@@ -83,6 +99,11 @@ public class Board {
 	/** @return the number of rows in the grid */
 	public int getHeight() {
 		return board.length;
+	}
+	
+	/** @return The starting point of the board */
+	public Point getStartingPoint() {
+		return this.startingPoint;
 	}
 
 	/** @return the goal cell, or null if the level has none */
@@ -253,5 +274,9 @@ public class Board {
 		}
 		
 		return result;
+	}
+	
+	public ArrayList<Direction> solveBoard() {
+		return solveBoard(new Position(this.startingPoint));
 	}
 }

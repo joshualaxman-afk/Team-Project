@@ -21,6 +21,10 @@ public class Block {
 		this.board = board;
 		this.startingPosition = position;
 	}
+	
+	public Block(Board board) {
+		this(new Position(board.getStartingPoint()), board);
+	}
 
 	/**
 	 * @return the block's current position (used by the UI to draw it)

@@ -2,10 +2,14 @@ package TeamProject.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.InputMismatchException;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import TeamProject.Board;
+import TeamProject.Direction;
+import TeamProject.Game;
 import TeamProject.Point;
 import TeamProject.Position;
 
@@ -26,9 +30,9 @@ class BoardTest {
 		String[] level = {
 			"###",
 			"#G#",
-			"# #"
+			"S #"
 		};
-		board = new Board(level, '#', 'G');
+		board = new Board(level, '#', 'S', 'G');
 	}
 
 	// ---------- dimensions ----------
@@ -38,17 +42,17 @@ class BoardTest {
 		assertEquals(3, board.getWidth());
 		assertEquals(3, board.getHeight());
 	}
+	
+	private Board ragged = new Board(new String[] { "SG#", "#", "#####" }, '#', 'S', 'G');
 
 	@Test
 	void widthUsesLongestLine() {
-		Board ragged = new Board(new String[] { "###", "#", "#####" }, '#', 'G');
 		assertEquals(5, ragged.getWidth());
 		assertEquals(3, ragged.getHeight());
 	}
 
 	@Test
 	void shortLinesArePaddedWithNoFloor() {
-		Board ragged = new Board(new String[] { "###", "#", "#####" }, '#', 'G');
 		assertTrue(ragged.hasBlockAt(0, 1));
 		assertFalse(ragged.hasBlockAt(1, 1));
 		assertFalse(ragged.hasBlockAt(4, 1));
@@ -63,8 +67,9 @@ class BoardTest {
 
 	@Test
 	void customCharactersAreRespected() {
-		Board custom = new Board(new String[] { "XXX", "XWX" }, 'X', 'W');
+		Board custom = new Board(new String[] { "PXX", "XWX" }, 'X', 'P', 'W');
 		assertTrue(custom.hasBlockAt(0, 0));
+		assertEquals(new Point(0, 0), custom.getStartingPoint());
 		assertEquals(new Point(1, 1), custom.getWinPoint());
 	}
 
@@ -108,10 +113,8 @@ class BoardTest {
 
 	@Test
 	void hasBlockAtWorksWhenThereIsNoGoal() {
-		// Regression: winPoint is null here, so Point.equals must be null-safe
-		Board noGoal = new Board(new String[] { "# #" }, '#', 'G');
-		assertTrue(noGoal.hasBlockAt(0, 0));
-		assertFalse(noGoal.hasBlockAt(1, 0));
+		// Regression: A null startingPoint/winPoint needs to throw an InputMismatchException.
+		assertThrows(InputMismatchException.class, () -> { new Board(new String[] { "# #" }, '#', 'S', 'G'); });
 	}
 
 	// ---------- point/grid constructor ----------
@@ -122,7 +125,7 @@ class BoardTest {
 			{ true, true },
 			{ true, false }
 		};
-		Board b = new Board(new Point(1, 1), grid);
+		Board b = new Board(new Point(0, 0), new Point(1, 1), grid);
 		assertEquals(2, b.getWidth());
 		assertEquals(2, b.getHeight());
 		assertEquals(new Point(1, 1), b.getWinPoint());
@@ -150,8 +153,7 @@ class BoardTest {
 
 	@Test
 	void noGoalMeansNoWin() {
-		Board noGoal = new Board(new String[] { "###" }, '#', 'G');
-		assertFalse(noGoal.isWinPosition(new Position(0, 0)));
+		assertThrows(InputMismatchException.class, () -> { new Board(new String[] { "###" }, '#', 'S', 'G'); });
 	}
 
 	// ---------- isFailurePosition ----------
@@ -205,8 +207,42 @@ class BoardTest {
 
 	@Test
 	void everythingFailsOnBoardWithNoFloor() {
-		Board empty = new Board(new String[] { "   ", "   " }, '#', 'G');
+		Board empty = new Board(new String[] { "   ", " GS" }, '#', 'S', 'G');
 		assertTrue(empty.isFailurePosition(new Position(0, 0)));
 		assertTrue(empty.isFailurePosition(new Position(0, 0, 1, 0)));
+	}
+
+	private void testBoardSolution(Board board, Direction[] solution) {
+		assertArrayEquals(board.solveBoard().toArray(), solution);
+	}
+	
+	/*private void testBoardSolution(String[] lines, Direction[] solution) {
+		testBoardSolution(new Board(lines, '#', 'G', 'S'), solution);
+	}*/
+	
+	private Direction[] compactStringToDirections(String input) {
+		Direction[] result = new Direction[input.length()];
+		for(int i = 0; i < input.length(); i++) {
+			result[i] = switch(input.charAt(i)) {
+			case 'W' -> Direction.UP;
+			case 'S' -> Direction.DOWN;
+			case 'A' -> Direction.LEFT;
+			case 'D' -> Direction.RIGHT;
+			default -> throw new InputMismatchException("Oops! What you put in for at least one of your input characters wasn't WASD.");
+			};
+		}
+		
+		return result;
+	}
+	
+	@Test
+	void testGameBoards() {
+		Direction[][] gameBoardIndexToSolution = {
+			compactStringToDirections("WDDDDDW")
+		};
+		
+		for(int i = 0; i < gameBoardIndexToSolution.length; i++) {
+			testBoardSolution(Game.boards[i], gameBoardIndexToSolution[i]);
+		}
 	}
 }

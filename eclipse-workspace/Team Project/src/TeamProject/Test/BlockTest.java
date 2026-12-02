@@ -33,14 +33,14 @@ class BlockTest {
 	void setUp() {
 		UI.setEnabled(false);
 		String[] level = {
-			"######",
+			"S#####",
 			"######",
 			"######",
 			"######",
 			"######",
 			"#####G"
 		};
-		board = new Board(level, '#', 'G');
+		board = new Board(level, '#', 'S', 'G');
 		Game.reset(); // static state would otherwise leak between tests
 	}
 	
@@ -209,8 +209,8 @@ class BlockTest {
 				"#####",
 				"## ##",
 				"#####",
-				"#####" };
-		board = new Board(level, '#', 'G');
+				"S####" };
+		board = new Board(level, '#', 'S', 'G');
 		Block block = blockAt(new Position(0, 2));
 		block.moveRight(); // lands on (1,2) and (2,2); (2,2) is a gap
 		assertTrue(lost());

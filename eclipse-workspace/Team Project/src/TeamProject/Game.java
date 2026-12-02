@@ -29,6 +29,15 @@ public class Game {
 	public static boolean hasLost() {
 		return lost;
 	}
+	
+	public final static Board[] boards = {
+		new Board('#', 'S', 'G', 
+				"###      ", 
+				"#S#      ", 
+				"#######  ", 
+				" ########", 
+				"    ##G  " )
+	};
 
 	private static Block block;
 	private static Board board;
@@ -43,11 +52,9 @@ public class Game {
 	 */
 	private static void startGame() {
 		// Level layout: '#' is a floor tile, 'G' is the goal, spaces are empty
-		String[] level = { "###      ", "###      ", "#######  ", " ########", "    ##G  " };
-
-		Board board = new Board(level, '#', 'G');
+		board = boards[0];
 		// Place the block at its starting position (1, 1)
-		Block block = new Block(new Position(1, 1), board);
+		Block block = new Block(board);
 
 		// Set up the StdDraw canvas for this board's dimensions, then draw the first
 		// frame
