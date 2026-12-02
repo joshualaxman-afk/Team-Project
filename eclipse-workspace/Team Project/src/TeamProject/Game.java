@@ -14,8 +14,9 @@ import edu.princeton.cs.algs4.StdOut;
 public class Game {
 	// Set to true when the player wins or loses; stops the main loop
 	private static boolean gameOver = false;
-	private static boolean won = false; // true only if the game ended in a win
-	private static boolean lost = false; // true only if the game ended in a loss
+
+	// True only if the game ended in a win, otherwise a loss or the player isn't done yet.
+	private static boolean won = false;
 
 	// Getters and setter for testing
 	public static boolean isGameOver() {
@@ -23,11 +24,11 @@ public class Game {
 	}
 
 	public static boolean hasWon() {
-		return won;
+		return gameOver && won;
 	}
 
 	public static boolean hasLost() {
-		return lost;
+		return gameOver && !won;
 	}
 	
 	public final static Board[] boards = {
@@ -41,20 +42,18 @@ public class Game {
 
 	private static Block block;
 	private static Board board;
+	private static int currentBoardIndex = 0;
 
 	public static void main(String[] args) {
 		startGame();
 	}
-
 	/**
 	 * Builds the level, draws it, and runs the game loop until the player wins or
 	 * loses.
 	 */
 	private static void startGame() {
-		// Level layout: '#' is a floor tile, 'G' is the goal, spaces are empty
-		board = boards[0];
-		// Place the block at its starting position (1, 1)
-		Block block = new Block(board);
+		currentBoardIndex = 0;
+		reset();
 
 		// Set up the StdDraw canvas for this board's dimensions, then draw the first
 		// frame
@@ -63,22 +62,46 @@ public class Game {
 		// Main loop: poll for keyboard input until the game ends
 		UI.drawBoard(block, board);
 		UI.drawGraph(board);
-		ArrayList<Direction> solution = board.solveBoard(block.getStartingPosition());
-		//Direction[] solution = { 
-		//Direction.UP, Direction.RIGHT, Direction.RIGHT, Direction.RIGHT, Direction.RIGHT, Direction.RIGHT, Direction.UP};
-		StdOut.println(solution);
-		for (Direction direction : solution) {
-			block.move(direction);
-			StdDraw.pause(300);
-		}
-		while (!gameOver) {
+		while (true) {
 			if (StdDraw.hasNextKeyTyped()) {
-				// WASD controls: each key moves the block one step
-				switch (StdDraw.nextKeyTyped()) {
-				case 'w' -> block.moveUp();
-				case 's' -> block.moveDown();
-				case 'a' -> block.moveLeft();
-				case 'd' -> block.moveRight();
+				char nextKey = StdDraw.nextKeyTyped();
+				if(!gameOver) {
+					switch (nextKey) {
+
+					// WASD controls: each key moves the block one step
+					case 'w': { block.moveUp(); } break;
+					case 's': { block.moveDown(); } break;
+					case 'a': { block.moveLeft(); } break;
+					case 'd': { block.moveRight(); } break;
+
+					// Solver: solve game for player.
+					case 'l':  {
+						for(Direction direction : board.solveBoard(block.getPosition())) {
+							block.move(direction);
+							StdDraw.pause(300);
+						}
+					} break;
+
+					default: {} break;
+					}
+				}
+
+				switch(nextKey) {
+
+				// Toggle graph visibility.
+				case 'g': { 
+					UI.toggleIsGraphEnabled();
+					UI.drawBoard(block, board);
+				} break;
+
+				// Reset the game.
+				case 'r': {
+					reset(); 
+					UI.drawBoard(block, board);
+					UI.drawGraph(board);
+				} break;
+
+				default: {} break;
 				}
 			}
 			// Short pause so the loop doesn't hog the CPU
@@ -92,7 +115,8 @@ public class Game {
 	public static void reset() {
 		gameOver = false;
 		won = false;
-		lost = false;
+		board = boards[currentBoardIndex];
+		block = new Block(board);
 	}
 
 	/**
@@ -101,7 +125,7 @@ public class Game {
 	 */
 	public static void lostGame() {
 		gameOver = true; // Stops the main loop
-		lost = true;
+		won = false;
 		UI.drawLoseScreen();
 	}
 
@@ -114,5 +138,4 @@ public class Game {
 		won = true;
 		UI.drawWinScreen();
 	}
-
 }

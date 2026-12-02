@@ -12,10 +12,20 @@ import edu.princeton.cs.algs4.SeparateChainingHashST;
 public class UI {
 	private static final int CELL_PIXEL_SIZE = 50;
 	private static boolean enabled = true;
+	private static boolean isGraphEnabled = true;
 	
 	public static void setEnabled(boolean e) {
 		enabled = e;
 	}
+
+	public static void setIsGraphEnabled(boolean newIsGraphEnabled) {
+		isGraphEnabled = newIsGraphEnabled;
+	}
+
+	public static void toggleIsGraphEnabled() {
+		setIsGraphEnabled(!isGraphEnabled);
+	}
+
 	// Call once before the game starts
 	public static void init(Board board) {
 		if(!enabled) return;
@@ -90,7 +100,7 @@ public class UI {
 	
 	// NOTE: This is separate from drawing the board (Or rest of the screen) in order to make this a toggleable option by the user.
 	public static void drawGraph(Board board) {
-		if(!enabled) return;
+		if(!(enabled && isGraphEnabled)) return;
 		SeparateChainingHashST<Point, ArrayList<Integer>> pointToOccupantVertices = new SeparateChainingHashST<>();
 		
 		/// The movement logic of the game makes it so that, even in one place, multiple positions can exist, as such, they
@@ -115,9 +125,9 @@ public class UI {
     		int maxOccupancy = occupantVertices.size();
     		int width = (int)(Math.sqrt(maxOccupancy));
     		double startX = (double)(currentPoint.x());
-    		double startY = (double)(currentPoint.y());
+    		double startY = (double)(currentPoint.y()) + 0.1;
     		double sizeX = 1 / (double)(width);
-    		double sizeY = 1 / (double)(width + 1); // Add one for possible remainder.
+    		double sizeY = (1 / (double)(width + 1)) - 0.2; // Add one for possible remainder.
     		for(int j = 0; j < maxOccupancy; j++) {
 	    		double x = ((j % width) * sizeX) + startX;
 	    		double y = ((int)(j / width) * sizeY) + startY;
@@ -127,9 +137,9 @@ public class UI {
     	}
     	
     	/// Draw dots and their corresponding lines.
-    	StdDraw.setPenColor(Color.MAGENTA);
-    	StdDraw.setPenRadius(0.01);
-    	for(int i = 0; i < positionGraph.V(); i++) {
+    	StdDraw.setPenColor(Color.BLUE);
+    	StdDraw.setPenRadius(0.005);
+		for(int i = 0; i < positionGraph.V(); i++) {
 			DoublePoint currentPoint = vertexToDoublePoint[i];
 			for(Integer adjacentVertex : positionGraph.adj(i)) {
     			DoublePoint adjacentPoint = vertexToDoublePoint[adjacentVertex];
@@ -138,7 +148,7 @@ public class UI {
 		}
 	
     	for(DoublePoint point : vertexToDoublePoint) {
-    		StdDraw.filledCircle(point.x, point.y, 0.20);
+    		StdDraw.filledCircle(point.x, point.y, 0.1);
     	}
     	
     	StdDraw.show();

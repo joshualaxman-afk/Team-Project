@@ -1,4 +1,5 @@
 package TeamProject;
+
 /**
  * Represents the player-controlled block in the game.
  * A Block tracks its own position on the board and reacts to movement
@@ -22,6 +23,11 @@ public class Block {
 		this.startingPosition = position;
 	}
 	
+	/**
+	 * Creates a block at the board's starting point.
+	 *
+	 * @param Board the board which the block will be in, starting at the board's starting point.
+	 */
 	public Block(Board board) {
 		this(new Position(board.getStartingPoint()), board);
 	}
@@ -33,6 +39,9 @@ public class Block {
 		return position;
 	}
 	
+	/**
+	 * @return The blocks starting position (When constructed).
+	 */
 	public Position getStartingPosition() {
 		return this.startingPosition;
 	}
