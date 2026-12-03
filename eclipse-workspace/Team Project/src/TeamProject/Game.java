@@ -1,9 +1,7 @@
 package TeamProject;
 
-import java.util.ArrayList;
-
-import edu.princeton.cs.algs4.StdDraw;
 import edu.princeton.cs.algs4.StdOut;
+import edu.princeton.cs.algs4.StdDraw;
 
 /**
  * Entry point and game controller. Sets up the level, runs the main input loop,
@@ -37,7 +35,21 @@ public class Game {
 				"#S#      ", 
 				"#######  ", 
 				" ########", 
-				"    ##G  " )
+				"    ##G  " ),
+		
+		new Board('#', 'S', 'G',
+				"   ######",
+				" #### ## ",
+				"##  # ###",
+				"##### ###",
+				"S ### ##G"),
+		
+		new Board('#', 'S', 'G',
+				"    #####",
+				"### ## ##",
+				"###### ##",
+				"#    # ##",
+				"S  G#####")
 	};
 
 	private static Block block;
@@ -61,7 +73,6 @@ public class Game {
 
 		// Main loop: poll for keyboard input until the game ends
 		UI.drawBoard(block, board);
-		UI.drawGraph(board);
 		while (true) {
 			if (StdDraw.hasNextKeyTyped()) {
 				char nextKey = StdDraw.nextKeyTyped();
@@ -98,7 +109,23 @@ public class Game {
 				case 'r': {
 					reset(); 
 					UI.drawBoard(block, board);
-					UI.drawGraph(board);
+				} break;
+				
+				// Select previous/next level.
+				case 'n': // Fallthrough.
+				case 'p': // "Fallthrough" (Not really). 
+				{
+					currentBoardIndex += nextKey == 'n' ? 1 : -1;
+					if(currentBoardIndex >= boards.length) {
+						currentBoardIndex = 0;
+					}
+					
+					if(currentBoardIndex < 0) {
+						currentBoardIndex = boards.length - 1;
+					}
+					
+					reset();
+					UI.drawBoard(block, board);
 				} break;
 
 				default: {} break;

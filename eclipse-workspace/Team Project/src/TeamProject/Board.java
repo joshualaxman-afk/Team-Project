@@ -33,9 +33,12 @@ public class Board {
 	 * @param hasBlockAt grid of floor tiles, indexed [y][x]
 	 */
 	public Board(Point startingPoint, Point winPoint, boolean[][] hasBlockAt) {
-		this.startingPoint = startingPoint;
-		this.winPoint = winPoint;
 		this.board = hasBlockAt;
+
+		this.startingPoint = startingPoint;
+		this.setBlockAt(this.startingPoint, true);
+		this.winPoint = winPoint;
+		this.setBlockAt(this.winPoint, true);
 	}
 
 	/**
@@ -66,7 +69,10 @@ public class Board {
 				char currentChar = line.charAt(x);
 				// Mark a floor tile only where the character matches blockChar.
 				// Anything else (spaces, the goal char) stays false.
-				this.board[y][x] = currentChar == blockChar || currentChar == startingChar || currentChar == winChar;
+				this.board[y][x] = (
+					currentChar == blockChar || currentChar == startingChar || currentChar == winChar
+				);
+				
 				// Remember where the goal is
 				if (currentChar == winChar) {
 					hasWinPoint = true;
@@ -110,6 +116,11 @@ public class Board {
 	public Point getWinPoint() {
 		return winPoint;
 	}
+	
+	private boolean isOutOfBounds(Point point) {
+		return point.y() < 0 || point.y() >= board.length || point.x() < 0 || point.x() >= board[0].length;
+	}
+	
 
 	/**
 	 * Checks whether there is a floor tile at the given point.
@@ -120,15 +131,23 @@ public class Board {
 	 */
 	public boolean hasBlockAt(Point point) {
 		// Bounds check first to avoid an ArrayIndexOutOfBoundsException
-		if (point.y() < 0 || point.y() >= board.length || point.x() < 0 || point.x() >= board[0].length) {
+		if (isOutOfBounds(point)) {
 			return false;
 		}
-		return this.board[point.y()][point.x()] || point.equals(this.winPoint);
+		return this.board[point.y()][point.x()];
 	}
 
 	/** Convenience overload that takes raw coordinates instead of a Point. */
 	public boolean hasBlockAt(int x, int y) {
 		return this.hasBlockAt(new Point(x, y));
+	}
+	
+	private void setBlockAt(Point point, boolean value) {
+		if(this.isOutOfBounds(point)) {
+			return;
+		}
+		
+		this.board[point.y()][point.x()] = value;
 	}
 
 	/**
@@ -139,11 +158,6 @@ public class Board {
 	 * @return true if the position is a losing one
 	 */
 	public boolean isFailurePosition(Position position) {
-		// The goal cell has no floor tile in the grid, so check for a win first;
-		// otherwise standing on the goal would wrongly count as falling off
-		if(this.isWinPosition(position)) {
-			return false;
-		}
 
 		// Fail if any occupied cell is not supported by a floor tile
 		for (int i = 0; i < position.points().length; i++) {
@@ -256,6 +270,15 @@ public class Board {
 		}
 	}
 	
+	private String directionsToCompactDirections(ArrayList<Direction> directions) {
+		char[] temp = new char[directions.size()];
+		for(int i = 0; i < directions.size(); i++) {
+			temp[i] = Direction.directionToLetterShorthand(directions.get(i));
+		}
+		
+		return new String(temp);
+	}
+	
 	public ArrayList<Direction> solveBoard(Position startPosition) {
 		ArrayList<Direction> result = new ArrayList<>();
 		int startVertex = this.positionToVertex.get(startPosition);
@@ -272,6 +295,10 @@ public class Board {
 			result.add(this.positionPairToDirection.get(new Pair<>(pastPosition, currentPosition)));
 			pastPosition = currentPosition;
 		}
+		
+		StdOut.printf(
+			"Compact Solution from %s: %s\n", startPosition.toString(), directionsToCompactDirections(result)
+		);
 		
 		return result;
 	}

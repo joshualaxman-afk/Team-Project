@@ -27,12 +27,10 @@ class BoardTest {
 
 	@BeforeEach
 	void setUp() {
-		String[] level = {
-			"###",
-			"#G#",
-			"S #"
-		};
-		board = new Board(level, '#', 'S', 'G');
+		board = new Board('#', 'S', 'G',
+				"###",
+				"#G#",
+				"S #");
 	}
 
 	// ---------- dimensions ----------
@@ -212,8 +210,12 @@ class BoardTest {
 		assertTrue(empty.isFailurePosition(new Position(0, 0, 1, 0)));
 	}
 
-	private void testBoardSolution(Board board, Direction[] solution) {
-		assertArrayEquals(board.solveBoard().toArray(), solution);
+	private record SolutionFromPosition(int boardIndex, Direction[] directions, Position startingPosition) {}
+	private void testBoardSolution(SolutionFromPosition solution) {
+		assertArrayEquals(
+			Game.boards[solution.boardIndex()].solveBoard(solution.startingPosition()).toArray(), 
+			solution.directions()
+		);
 	}
 	
 	/*private void testBoardSolution(String[] lines, Direction[] solution) {
@@ -223,13 +225,7 @@ class BoardTest {
 	private Direction[] compactStringToDirections(String input) {
 		Direction[] result = new Direction[input.length()];
 		for(int i = 0; i < input.length(); i++) {
-			result[i] = switch(input.charAt(i)) {
-			case 'W' -> Direction.UP;
-			case 'S' -> Direction.DOWN;
-			case 'A' -> Direction.LEFT;
-			case 'D' -> Direction.RIGHT;
-			default -> throw new InputMismatchException("Oops! What you put in for at least one of your input characters wasn't WASD.");
-			};
+			result[i] = Direction.letterShorthandToDirection(input.charAt(i));
 		}
 		
 		return result;
@@ -237,12 +233,17 @@ class BoardTest {
 	
 	@Test
 	void testGameBoards() {
-		Direction[][] gameBoardIndexToSolution = {
-			compactStringToDirections("WDDDDDW")
+		SolutionFromPosition[] solutionFromPositions = {
+			new SolutionFromPosition(0, compactStringToDirections("SDDDDDS"), new Position(1, 1)),
+			new SolutionFromPosition(0, compactStringToDirections("SDWASSD"), new Position(5, 2)),
+			new SolutionFromPosition(1, compactStringToDirections("WDWDDSSAWDWWDDSASDSAWDDS"), new Position(0, 4)),
+			new SolutionFromPosition(1, compactStringToDirections("DWWDDSASDSAWDDS"), new Position(2, 3, 3, 3)),
+			new SolutionFromPosition(2, compactStringToDirections("WWDSDDWWDDSSSSAAA"), new Position(0, 4)),
+			new SolutionFromPosition(2, compactStringToDirections("SDDWWDDSSSSAAA"), new Position(1, 1, 2, 1))
 		};
 		
-		for(int i = 0; i < gameBoardIndexToSolution.length; i++) {
-			testBoardSolution(Game.boards[i], gameBoardIndexToSolution[i]);
+		for(SolutionFromPosition solutionFromPosition : solutionFromPositions) {
+			testBoardSolution(solutionFromPosition);
 		}
 	}
 }

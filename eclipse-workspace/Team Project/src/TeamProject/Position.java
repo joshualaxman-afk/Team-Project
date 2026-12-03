@@ -3,6 +3,7 @@ package TeamProject;
 import java.util.Arrays;
 
 // INVARIANT: !points[0].equals(points[1]) && points.length <= MAX_POINT_LENGTH && points.length >= 1
+// NOTE: Positions will match what is put in for board lines, that is, upside down.
 public class Position {
 	public static final int MAX_POINT_LENGTH = 2;
 	
@@ -89,22 +90,22 @@ public class Position {
 
 	// INVARIANT: typeToPositionOffsets[PositionType][Direction] == pointOffset.
 	private static Position[][] typeToPointOffsets = { { // ONE
-			new Position(0, 1, 0, 2), // UP
-			new Position(0, -1, 0, -2), // DOWN
+			new Position(0, -1, 0, -2), // UP
+			new Position(0, 1, 0, 2), // DOWN
 			new Position(-1, 0, -2, 0), // LEFT
 			new Position(1, 0, 2, 0) // RIGHT
 			},
 
 			{ // HORIZ
-					new Position(0, 1, 0, 1), // UP
-					new Position(0, -1, 0, -1), // DOWN
+					new Position(0, -1, 0, -1), // UP
+					new Position(0, 1, 0, 1), // DOWN
 					new Position(-1, 0), // LEFT
 					new Position(2, 0) // RIGHT
 			},
 
 			{ // VERT
-					new Position(0, 2), // UP
-					new Position(0, -1), // DOWN
+					new Position(0, -1), // UP
+					new Position(0, 2), // DOWN
 					new Position(-1, 0, -1, 0), // LEFT
 					new Position(1, 0, 1, 0) // RIGHT
 			} };
@@ -143,9 +144,12 @@ public class Position {
 		StringBuilder sb = new StringBuilder();
 		sb.append(this.points().length);
 		sb.append(": ");
-		for (Point point : this.points()) {
+		for (int i = 0; i < this.points().length; i++) {
+			Point point = this.points()[i];
 			sb.append(point);
-			sb.append(" ");
+			if(i < this.points().length - 1) {
+				sb.append(", ");
+			}
 		}
 
 		return sb.toString();

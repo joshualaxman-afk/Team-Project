@@ -48,7 +48,7 @@ public class UI {
 		for (int y = 0; y < board.getHeight(); y++) {
 			for (int x = 0; x < board.getWidth(); x++) {
 				if (board.hasBlockAt(x, y)) {
-					StdDraw.filledSquare(x, y, 0.48); // <0.5 leaves a grid gap
+					StdDraw.filledSquare(x, board.getHeight() - 1 - y, 0.48); // <0.5 leaves a grid gap
 				}
 			}
 		}
@@ -57,17 +57,18 @@ public class UI {
 		Point win = board.getWinPoint();
 		if (win != null) {
 			StdDraw.setPenColor(Color.RED);
-			StdDraw.filledSquare(win.x(), win.y(), 0.48);
+			StdDraw.filledSquare(win.x(), board.getHeight() - 1 - win.y(), 0.48);
 		}
 
 		if(block != null) {
 			// The player's block (1 or 2 cells)
 			StdDraw.setPenColor(Color.ORANGE);
 			for (Point p : block.getPosition().points()) {
-				StdDraw.filledSquare(p.x(), p.y(), 0.45);
+				StdDraw.filledSquare(p.x(), board.getHeight() - 1 - p.y(), 0.45);
 			}
 		}
-
+		
+		drawGraph(board);
 		StdDraw.show();
 	}
 
@@ -99,7 +100,8 @@ public class UI {
 	}
 	
 	// NOTE: This is separate from drawing the board (Or rest of the screen) in order to make this a toggleable option by the user.
-	public static void drawGraph(Board board) {
+	// NOTE: Will not refresh screen, that needs to be done by the caller.
+	private static void drawGraph(Board board) {
 		if(!(enabled && isGraphEnabled)) return;
 		SeparateChainingHashST<Point, ArrayList<Integer>> pointToOccupantVertices = new SeparateChainingHashST<>();
 		
@@ -125,7 +127,7 @@ public class UI {
     		int maxOccupancy = occupantVertices.size();
     		int width = (int)(Math.sqrt(maxOccupancy));
     		double startX = (double)(currentPoint.x());
-    		double startY = (double)(currentPoint.y()) + 0.1;
+    		double startY = board.getHeight() - 1 - ((double)(currentPoint.y()) + 0.1);
     		double sizeX = 1 / (double)(width);
     		double sizeY = (1 / (double)(width + 1)) - 0.2; // Add one for possible remainder.
     		for(int j = 0; j < maxOccupancy; j++) {
@@ -150,7 +152,5 @@ public class UI {
     	for(DoublePoint point : vertexToDoublePoint) {
     		StdDraw.filledCircle(point.x, point.y, 0.1);
     	}
-    	
-    	StdDraw.show();
     }
 }

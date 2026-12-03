@@ -85,6 +85,5 @@ public class Block {
 
 		// Neither won nor lost: redraw the board with the block's new position
 		UI.drawBoard(this, board);
-		UI.drawGraph(board);
 	}
 }
