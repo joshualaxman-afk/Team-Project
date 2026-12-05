@@ -73,37 +73,50 @@ public class UI {
 	 * @param board the level to draw
 	 */
 	public static void drawBoard(Block block, Board board) {
-		if(!enabled) return;
-		StdDraw.clear(Color.DARK_GRAY); // Wipe the previous frame
+		if (!enabled) return;
+		StdDraw.clear(Color.DARK_GRAY);
+		drawFloorAndGoal(board); 
 
-		// Floor tiles
-		StdDraw.setPenColor(Color.LIGHT_GRAY);
-		for (int y = 0; y < board.getHeight(); y++) {
-			for (int x = 0; x < board.getWidth(); x++) {
-				if (board.hasBlockAt(x, y)) {
-					StdDraw.filledSquare(x, board.getHeight() - 1 - y, 0.48); // <0.5 leaves a grid gap
-				}
-			}
-		}
-
-		// Goal tile (drawn over the floor tile in red)
-		Point win = board.getWinPoint();
-		if (win != null) {
-			StdDraw.setPenColor(Color.RED);
-			StdDraw.filledSquare(win.x(), board.getHeight() - 1 - win.y(), 0.48);
-		}
-
-		if(block != null) {
-			// The player's block (1 or 2 cells)
+		if (block != null) {
 			StdDraw.setPenColor(Color.ORANGE);
 			for (Point p : block.getPosition().points()) {
 				StdDraw.filledSquare(p.x(), board.getHeight() - 1 - p.y(), 0.45);
 			}
 		}
-		
+
 		drawGraph(board);
-		// With double buffering, nothing appears until show() is called
 		StdDraw.show();
+	}
+	/** Draws floor tiles and the goal. Does not clear or show(). */
+	private static void drawFloorAndGoal(Board board) {
+		StdDraw.setPenColor(Color.LIGHT_GRAY);
+		for (int y = 0; y < board.getHeight(); y++) {
+			for (int x = 0; x < board.getWidth(); x++) {
+				if (board.hasBlockAt(x, y)) {
+					StdDraw.filledSquare(x, board.getHeight() - 1 - y, 0.48);
+				}
+			}
+		}
+
+		Point win = board.getWinPoint();
+		if (win != null) {
+			StdDraw.setPenColor(Color.RED);
+			StdDraw.filledSquare(win.x(), board.getHeight() - 1 - win.y(), 0.48);
+		}
+	}
+	/**
+	 * Plays the fall animation
+	 * @param block
+	 * @param board
+	 */
+	public static void playFallAnimation(Block block, Board board) {
+		if(!enabled || block == null) return;
+		final int FRAMES = 30;
+		for(int i = 1; i <= FRAMES; i++) {
+			double temp =  i/ (double) FRAMES;
+			double fall = temp * temp;
+			double size = 0.6 *(1-0.8 * fall); // Shrinks size of block as it falls
+		}
 	}
 
 	/** Shows a green screen with the text "You Won!". */

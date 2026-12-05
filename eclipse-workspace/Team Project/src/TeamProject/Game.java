@@ -67,6 +67,7 @@ public class Game {
 	 * loses.
 	 */
 	private static void startGame() {
+		TitleScreen.show();   
 		currentBoardIndex = 0;
 		reset();
 
@@ -77,7 +78,7 @@ public class Game {
 		// Main loop: poll for keyboard input until the game ends
 
 		while (true) {
-			if (StdDraw.hasNextKeyTyped() && !gameOver) {
+			if (StdDraw.hasNextKeyTyped()) {
 				char nextKey = StdDraw.nextKeyTyped();
 				if(!gameOver) {
 					switch (nextKey) {
@@ -162,6 +163,7 @@ public class Game {
 	public static void lostGame() {
 		gameOver = true; // Stops the main loop
 		won = false;
+		UI.playFallAnimation(block, board);
 		UI.drawLoseScreen();
 	}
 
