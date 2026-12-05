@@ -1,37 +1,70 @@
 package TeamProject;
 
 import java.awt.Color;
+import java.awt.Font;
 import java.util.ArrayList;
 
 import edu.princeton.cs.algs4.Graph;
-import edu.princeton.cs.algs4.StdOut;
 import edu.princeton.cs.algs4.StdDraw;
-import edu.princeton.cs.algs4.Queue;
 import edu.princeton.cs.algs4.SeparateChainingHashST;
 
+/**
+ * Handles all drawing for the game using StdDraw. Everything is static, so
+ * there is no UI object to create. Call init() once, then call the draw methods
+ * whenever the screen needs to be updated.
+ *
+ * Every method checks the "enabled" flag first, so the UI can be switched off
+ * (e.g. for automated testing or running without a window).
+ * @author joshualaxman + NathanPhillips
+ */
 public class UI {
-	private static final int CELL_PIXEL_SIZE = 50;
-	private static boolean enabled = true;
-	
+	private static final int CELL_PIXEL_SIZE = 50; // Each grid cell is drawn as a 50x50 pixel square
+	private static boolean enabled = true;         // When false, every draw method does nothing
+
+	// Board dimensions in cells, saved by init() so the win/lose screens
+	// can center their text without needing the Board passed in.
+	private static int boardWidth = 1;
+	private static int boardHeight = 1;
+
+	/** Turns all drawing on or off. */
 	public static void setEnabled(boolean e) {
 		enabled = e;
 	}
-	// Call once before the game starts
+
+	/**
+	 * Sets up the drawing window for the given board.
+	 * Call once before the game starts.
+	 *
+	 * @param board the board whose size determines the window size
+	 */
 	public static void init(Board board) {
 		if(!enabled) return;
 		int width = board.getWidth();
 		int height = board.getHeight();
+
+		// Save the size for the win/lose screens
+		boardWidth = width;
+		boardHeight = height;
+
+		// Window size in pixels = grid size * pixels per cell
 		StdDraw.setCanvasSize(width * CELL_PIXEL_SIZE, height * CELL_PIXEL_SIZE);
 
 		// Cell centers land on integer coordinates
+		// (the -0.5 / +0.5 offsets make cell (0,0) span from -0.5 to 0.5)
 		StdDraw.setXscale(-0.5, width - 0.5);
 		StdDraw.setYscale(-0.5, height - 0.5);
 		StdDraw.enableDoubleBuffering(); // Avoids flicker
 	}
 
+	/**
+	 * Draws one full frame of the game: floor tiles, the goal, and the block.
+	 *
+	 * @param block the player's block (may be null to draw only the board)
+	 * @param board the level to draw
+	 */
 	public static void drawBoard(Block block, Board board) {
 		if(!enabled) return;
-		StdDraw.clear(Color.DARK_GRAY);
+		StdDraw.clear(Color.DARK_GRAY); // Wipe the previous frame
 
 		// Floor tiles
 		StdDraw.setPenColor(Color.LIGHT_GRAY);
@@ -43,7 +76,7 @@ public class UI {
 			}
 		}
 
-		// Goal tile
+		// Goal tile (drawn over the floor tile in red)
 		Point win = board.getWinPoint();
 		if (win != null) {
 			StdDraw.setPenColor(Color.RED);
@@ -58,43 +91,83 @@ public class UI {
 			}
 		}
 
+		// With double buffering, nothing appears until show() is called
 		StdDraw.show();
 	}
 
+	/** Shows a green screen with the text "You Won!". */
 	public static void drawWinScreen() {
+		drawEndScreen(new Color(34, 139, 34), Color.WHITE, "You Won!");
+	}
+
+	/** Shows a red screen with the text "You Lost!". */
+	public static void drawLoseScreen() {
+		drawEndScreen(new Color(178, 34, 34), Color.WHITE, "You Lost!");
+	}
+
+	/**
+	 * Shared helper for the win and lose screens: fills the whole window with a
+	 * background color and writes a message in the center.
+	 *
+	 * @param background color that fills the window
+	 * @param textColor color of the message
+	 * @param message the text to display
+	 */
+	private static void drawEndScreen(Color background, Color textColor, String message) {
 		if(!enabled) return;
-		StdDraw.setPenColor(Color.GREEN);
-		StdDraw.filledSquare(0, 0, 1);
+
+		// clear() fills the entire canvas with one color
+		StdDraw.clear(background);
+
+		// Scale the font to the window so the text fits on small boards too:
+		// about a sixth of the window width, kept between 14 and 48 points.
+		int canvasWidth = boardWidth * CELL_PIXEL_SIZE;
+		int fontSize = Math.max(14, Math.min(48, canvasWidth / 6));
+		StdDraw.setFont(new Font("SansSerif", Font.BOLD, fontSize));
+
+		// Center of the grid (cell centers are at integer coordinates, so the
+		// middle of an N-cell axis is (N - 1) / 2)
+		double centerX = (boardWidth - 1) / 2.0;
+		double centerY = (boardHeight - 1) / 2.0;
+
+		StdDraw.setPenColor(textColor);
+		StdDraw.text(centerX, centerY, message);
+
 		StdDraw.show();
 	}
 
-	public static void drawLoseScreen() {
-		if(!enabled) return;
-		StdDraw.setPenColor(Color.RED);
-		StdDraw.filledSquare(0, 0, 1);
-		StdDraw.show();
-	}
-	
+	/** Small helper class holding a point with decimal coordinates (Point only holds ints). */
 	private static class DoublePoint {
 		public double x, y;
 		public DoublePoint(double x, double y) {
 			this.x = x;
 			this.y = y;
 		}
-		
+
 		@Override
 		public String toString() {
 			return String.format("%f, %f", this.x, this.y);
 		}
 	}
-	
-	// NOTE: This is separate from drawing the board (Or rest of the screen) in order to make this a toggleable option by the user.
+
+	/**
+	 * Draws the position graph (from Board) on top of the board: a dot for every
+	 * block position and a line for every possible move between them.
+	 *
+	 * NOTE: This is separate from drawing the board (Or rest of the screen) in order to make this a toggleable option by the user.
+	 *
+	 * @param board the board whose graph should be drawn
+	 */
 	public static void drawGraph(Board board) {
 		if(!enabled) return;
+
+		// Groups graph vertices by the grid cell they are drawn in
 		SeparateChainingHashST<Point, ArrayList<Integer>> pointToOccupantVertices = new SeparateChainingHashST<>();
-		
+
 		/// The movement logic of the game makes it so that, even in one place, multiple positions can exist, as such, they
 		/// need space to fit in the board for the graph.
+		// Step 1: for each vertex, find its cell (the min point of its position) and add
+		// the vertex to that cell's list.
 		Graph positionGraph = board.getPositionGraph();
 	 	for(int i = 0; i < positionGraph.V(); i++) {
 	 		Point currentPoint = Point.positionToMinPoint(board.getVertexToPosition(i));
@@ -103,30 +176,36 @@ public class UI {
 				currentVertices = new ArrayList<>();
 				pointToOccupantVertices.put(currentPoint, currentVertices);
 			}
-    		
+
 			currentVertices.add(i);
 		}
-    	
+
     	/// Figure out where the points are, so that lines can be drawn to them.
+    	// Step 2: when several vertices share a cell, spread them out in a small grid
+    	// inside that cell so the dots don't land on top of each other.
     	DoublePoint[] vertexToDoublePoint = new DoublePoint[positionGraph.V()];
     	for(int i = 0; i < positionGraph.V(); i++) {
     		Point currentPoint = Point.positionToMinPoint(board.getVertexToPosition(i));
     		ArrayList<Integer> occupantVertices = pointToOccupantVertices.get(currentPoint);
     		int maxOccupancy = occupantVertices.size();
-    		int width = (int)(Math.sqrt(maxOccupancy));
+    		int width = (int)(Math.sqrt(maxOccupancy)); // Dots per row in the mini grid
     		double startX = (double)(currentPoint.x());
     		double startY = (double)(currentPoint.y());
+    		// NOTE: 1 / width is integer division, so these evaluate to 1 or 0 instead of
+    		// fractions (e.g. 1 / 2 == 0). Dots sharing a cell with 4+ occupants will
+    		// overlap. Using 1.0 / width would give the intended spacing.
     		double sizeX = 1 / width;
     		double sizeY = 1 / (width + 1); // Add one for possible remainder.
     		for(int j = 0; j < maxOccupancy; j++) {
 	    		double x = ((j % width) * sizeX) + startX;
 	    		double y = ((int)(j / width) * sizeY) + startY;
-	    		
+
 	    		vertexToDoublePoint[occupantVertices.get(j)] = new DoublePoint(x, y);
     		}
     	}
-    	
+
     	/// Draw dots and their corresponding lines.
+    	// Step 3: draw a line along every edge, then the dots on top so they sit above the lines.
     	StdDraw.setPenColor(Color.MAGENTA);
     	StdDraw.setPenRadius(0.01);
     	for(int i = 0; i < positionGraph.V(); i++) {
@@ -136,11 +215,11 @@ public class UI {
     			StdDraw.line(currentPoint.x, currentPoint.y, adjacentPoint.x, adjacentPoint.y);
 			}
 		}
-	
+
     	for(DoublePoint point : vertexToDoublePoint) {
     		StdDraw.filledCircle(point.x, point.y, 0.20);
     	}
-    	
+
     	StdDraw.show();
     }
 }

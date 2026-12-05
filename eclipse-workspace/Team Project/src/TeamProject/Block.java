@@ -6,9 +6,11 @@ package TeamProject;
  * @author joshualaxman + NathanPhillips
  */
 public class Block {
-	Board board;   // The board this block is moving on (used to check fail/win tiles)
-	Position position;  // Position of the block in the grid (may cover 1 or 2 cells)
+	private Board board;   // The board this block is moving on (used to check fail/win tiles)
+	private Position position;  // Position of the block in the grid (may cover 1 or 2 cells)
 	private final Position startingPosition;
+	private boolean isSolution = false;
+	
 	
 	/**
 	 * Creates a block at a starting position on the given board.
@@ -31,6 +33,9 @@ public class Block {
 	
 	public Position getStartingPosition() {
 		return this.startingPosition;
+	}
+	public void setIsSolution(boolean b) {
+		isSolution = b;
 	}
 
 	// Public movement methods: each one just picks a direction and
@@ -72,6 +77,6 @@ public class Block {
 
 		// Neither won nor lost: redraw the board with the block's new position
 		UI.drawBoard(this, board);
-		UI.drawGraph(board);
+		if(isSolution) UI.drawGraph(board);
 	}
 }

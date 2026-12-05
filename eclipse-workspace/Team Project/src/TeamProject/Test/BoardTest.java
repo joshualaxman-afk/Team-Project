@@ -16,6 +16,7 @@ import TeamProject.Position;
  *   y=0:  # # #
  *   y=1:  # G #     goal at (1,1)
  *   y=2:  #   #     gap (no floor) at (1,2)
+ *   @author joshualaxman
  */
 class BoardTest {
 

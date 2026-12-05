@@ -12,7 +12,10 @@ public enum Direction {
 		RIGHT,
 		LEFT
 	};
-	
+	/**
+	 * This method returns an inverse of the Direction enum since it is ordinal
+	 * @return a flipped Direction array
+	 */
 	public Direction flip() {
 		return flippedDirectionLookup[this.ordinal()];
 	}
