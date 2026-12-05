@@ -20,16 +20,26 @@ import edu.princeton.cs.algs4.SeparateChainingHashST;
 public class UI {
 	private static final int CELL_PIXEL_SIZE = 50; // Each grid cell is drawn as a 50x50 pixel square
 	private static boolean enabled = true;         // When false, every draw method does nothing
-
+	private static boolean isGraphEnabled = true;
 	// Board dimensions in cells, saved by init() so the win/lose screens
 	// can center their text without needing the Board passed in.
 	private static int boardWidth = 1;
 	private static int boardHeight = 1;
 
 	/** Turns all drawing on or off. */
+	
 	public static void setEnabled(boolean e) {
 		enabled = e;
 	}
+
+	public static void setIsGraphEnabled(boolean newIsGraphEnabled) {
+		isGraphEnabled = newIsGraphEnabled;
+	}
+
+	public static void toggleIsGraphEnabled() {
+		setIsGraphEnabled(!isGraphEnabled);
+	}
+
 
 	/**
 	 * Sets up the drawing window for the given board.
@@ -71,7 +81,7 @@ public class UI {
 		for (int y = 0; y < board.getHeight(); y++) {
 			for (int x = 0; x < board.getWidth(); x++) {
 				if (board.hasBlockAt(x, y)) {
-					StdDraw.filledSquare(x, y, 0.48); // <0.5 leaves a grid gap
+					StdDraw.filledSquare(x, board.getHeight() - 1 - y, 0.48); // <0.5 leaves a grid gap
 				}
 			}
 		}
@@ -80,17 +90,18 @@ public class UI {
 		Point win = board.getWinPoint();
 		if (win != null) {
 			StdDraw.setPenColor(Color.RED);
-			StdDraw.filledSquare(win.x(), win.y(), 0.48);
+			StdDraw.filledSquare(win.x(), board.getHeight() - 1 - win.y(), 0.48);
 		}
 
 		if(block != null) {
 			// The player's block (1 or 2 cells)
 			StdDraw.setPenColor(Color.ORANGE);
 			for (Point p : block.getPosition().points()) {
-				StdDraw.filledSquare(p.x(), p.y(), 0.45);
+				StdDraw.filledSquare(p.x(), board.getHeight() - 1 - p.y(), 0.45);
 			}
 		}
-
+		
+		drawGraph(board);
 		// With double buffering, nothing appears until show() is called
 		StdDraw.show();
 	}
@@ -158,8 +169,9 @@ public class UI {
 	 *
 	 * @param board the board whose graph should be drawn
 	 */
-	public static void drawGraph(Board board) {
-		if(!enabled) return;
+	// NOTE: Will not refresh screen, that needs to be done by the caller.
+	private static void drawGraph(Board board) {
+		if(!(enabled && isGraphEnabled)) return;
 
 		// Groups graph vertices by the grid cell they are drawn in
 		SeparateChainingHashST<Point, ArrayList<Integer>> pointToOccupantVertices = new SeparateChainingHashST<>();
@@ -190,12 +202,9 @@ public class UI {
     		int maxOccupancy = occupantVertices.size();
     		int width = (int)(Math.sqrt(maxOccupancy)); // Dots per row in the mini grid
     		double startX = (double)(currentPoint.x());
-    		double startY = (double)(currentPoint.y());
-    		// NOTE: 1 / width is integer division, so these evaluate to 1 or 0 instead of
-    		// fractions (e.g. 1 / 2 == 0). Dots sharing a cell with 4+ occupants will
-    		// overlap. Using 1.0 / width would give the intended spacing.
-    		double sizeX = 1 / width;
-    		double sizeY = 1 / (width + 1); // Add one for possible remainder.
+    		double startY = board.getHeight() - 1 - ((double)(currentPoint.y()) + 0.1);
+    		double sizeX = 1 / (double)(width);
+    		double sizeY = (1 / (double)(width + 1)) - 0.2; // Add one for possible remainder.
     		for(int j = 0; j < maxOccupancy; j++) {
 	    		double x = ((j % width) * sizeX) + startX;
 	    		double y = ((int)(j / width) * sizeY) + startY;
@@ -206,9 +215,9 @@ public class UI {
 
     	/// Draw dots and their corresponding lines.
     	// Step 3: draw a line along every edge, then the dots on top so they sit above the lines.
-    	StdDraw.setPenColor(Color.MAGENTA);
-    	StdDraw.setPenRadius(0.01);
-    	for(int i = 0; i < positionGraph.V(); i++) {
+    	StdDraw.setPenColor(Color.BLUE);
+    	StdDraw.setPenRadius(0.005);
+		for(int i = 0; i < positionGraph.V(); i++) {
 			DoublePoint currentPoint = vertexToDoublePoint[i];
 			for(Integer adjacentVertex : positionGraph.adj(i)) {
     			DoublePoint adjacentPoint = vertexToDoublePoint[adjacentVertex];
@@ -217,9 +226,8 @@ public class UI {
 		}
 
     	for(DoublePoint point : vertexToDoublePoint) {
-    		StdDraw.filledCircle(point.x, point.y, 0.20);
+    		StdDraw.filledCircle(point.x, point.y, 0.1);
     	}
 
-    	StdDraw.show();
     }
 }

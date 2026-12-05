@@ -18,6 +18,7 @@ import java.util.Arrays;
  * @author NathanPhillips
  */
 // INVARIANT: !points[0].equals(points[1]) && points.length <= MAX_POINT_LENGTH && points.length >= 1
+// NOTE: Positions will match what is put in for board lines, that is, upside down.
 public class Position {
 	/** The most cells the block can cover at once (lying down). */
 	public static final int MAX_POINT_LENGTH = 2;
@@ -161,25 +162,28 @@ public class Position {
 	 * In each row, "x, y" pairs are added to the block's current cell(s) by fromOffset().
 	 */
 	// INVARIANT: typeToPositionOffsets[PositionType][Direction] == pointOffset.
-	private static Position[][] typeToPointOffsets = { { // ONE (standing at (x, y)) -> tips over to lie on the two cells in that direction
-			new Position(0, 1, 0, 2), // UP:    lies on (x, y+1) and (x, y+2)
-			new Position(0, -1, 0, -2), // DOWN:  lies on (x, y-1) and (x, y-2)
-			new Position(-1, 0, -2, 0), // LEFT:  lies on (x-1, y) and (x-2, y)
-			new Position(1, 0, 2, 0) // RIGHT: lies on (x+1, y) and (x+2, y)
+	
+	private static Position[][] typeToPointOffsets = { { // ONE
+			new Position(0, -1, 0, -2), // UP
+			new Position(0, 1, 0, 2), // DOWN
+			new Position(-1, 0, -2, 0), // LEFT
+			new Position(1, 0, 2, 0) // RIGHT
 			},
 
-			{ // HORIZ (lying on (x, y) and (x+1, y), anchored at the smaller corner (x, y))
-					new Position(0, 1, 0, 1), // UP:    rolls over, both cells shift +1 in y
-					new Position(0, -1, 0, -1), // DOWN:  rolls over, both cells shift -1 in y
-					new Position(-1, 0), // LEFT:  stands up at (x-1, y)
-					new Position(2, 0) // RIGHT: stands up at (x+2, y)
+			
+			{ // HORIZ
+					new Position(0, -1, 0, -1), // UP
+					new Position(0, 1, 0, 1), // DOWN
+					new Position(-1, 0), // LEFT
+					new Position(2, 0) // RIGHT
 			},
 
-			{ // VERT (lying on (x, y) and (x, y+1), anchored at the smaller corner (x, y))
-					new Position(0, 2), // UP:    stands up at (x, y+2)
-					new Position(0, -1), // DOWN:  stands up at (x, y-1)
-					new Position(-1, 0, -1, 0), // LEFT:  rolls over, both cells shift -1 in x
-					new Position(1, 0, 1, 0) // RIGHT: rolls over, both cells shift +1 in x
+			
+			{ // VERT
+					new Position(0, -1), // UP
+					new Position(0, 2), // DOWN
+					new Position(-1, 0, -1, 0), // LEFT
+					new Position(1, 0, 1, 0) // RIGHT
 			} };
 
 	/**
@@ -236,9 +240,12 @@ public class Position {
 		StringBuilder sb = new StringBuilder();
 		sb.append(this.points().length);
 		sb.append(": ");
-		for (Point point : this.points()) {
+		for (int i = 0; i < this.points().length; i++) {
+			Point point = this.points()[i];
 			sb.append(point);
-			sb.append(" ");
+			if(i < this.points().length - 1) {
+				sb.append(", ");
+			}
 		}
 
 		return sb.toString();

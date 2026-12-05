@@ -1,4 +1,5 @@
 package TeamProject;
+
 /**
  * Represents the player-controlled block in the game.
  * A Block tracks its own position on the board and reacts to movement
@@ -6,8 +7,8 @@ package TeamProject;
  * @author joshualaxman + NathanPhillips
  */
 public class Block {
-	private Board board;   // The board this block is moving on (used to check fail/win tiles)
-	private Position position;  // Position of the block in the grid (may cover 1 or 2 cells)
+	Board board;   // The board this block is moving on (used to check fail/win tiles)
+	Position position;  // Position of the block in the grid (may cover 1 or 2 cells)
 	private final Position startingPosition;
 	private boolean isSolution = false;
 	
@@ -23,6 +24,15 @@ public class Block {
 		this.board = board;
 		this.startingPosition = position;
 	}
+	
+	/**
+	 * Creates a block at the board's starting point.
+	 *
+	 * @param Board the board which the block will be in, starting at the board's starting point.
+	 */
+	public Block(Board board) {
+		this(new Position(board.getStartingPoint()), board);
+	}
 
 	/**
 	 * @return the block's current position (used by the UI to draw it)
@@ -31,6 +41,9 @@ public class Block {
 		return position;
 	}
 	
+	/**
+	 * @return The blocks starting position (When constructed).
+	 */
 	public Position getStartingPosition() {
 		return this.startingPosition;
 	}
@@ -77,6 +90,5 @@ public class Block {
 
 		// Neither won nor lost: redraw the board with the block's new position
 		UI.drawBoard(this, board);
-		if(isSolution) UI.drawGraph(board);
 	}
 }

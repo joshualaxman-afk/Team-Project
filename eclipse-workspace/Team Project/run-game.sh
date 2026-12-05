@@ -1,5 +1,7 @@
 #!/bin/sh
 
+clear
+
 # REMARK:
 # Eclipse was so hard to work with that I am doing what I did in high
 # school. What a crap program; unbelievable that it's still maintained,
