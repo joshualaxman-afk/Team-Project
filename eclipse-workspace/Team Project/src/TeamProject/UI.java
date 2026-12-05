@@ -72,21 +72,25 @@ public class UI {
 	 * @param block the player's block (may be null to draw only the board)
 	 * @param board the level to draw
 	 */
-	public static void drawBoard(Block block, Board board) {
+	public static void drawBoard(Board board) {
 		if (!enabled) return;
 		StdDraw.clear(Color.DARK_GRAY);
 		drawFloorAndGoal(board); 
-
-		if (block != null) {
-			StdDraw.setPenColor(Color.ORANGE);
-			for (Point p : block.getPosition().points()) {
-				StdDraw.filledSquare(p.x(), board.getHeight() - 1 - p.y(), 0.45);
-			}
-		}
-
-		drawGraph(board);
-		StdDraw.show();
 	}
+	
+	public static void drawBlock(Block block, Board board) {
+		if (!enabled || block == null) {
+			return;
+		}
+		
+		Block.BlockDrawInfo drawInfo = block.getCurrentBlockDrawInfo(board);		
+		DoublePoint startPoint = drawInfo.startPoint();
+		DoublePoint halfSize = drawInfo.halfSize();
+		
+		StdDraw.setPenColor(Color.ORANGE);
+		StdDraw.filledRectangle(startPoint.x, startPoint.y, halfSize.x, halfSize.y);
+	}
+	
 	/** Draws floor tiles and the goal. Does not clear or show(). */
 	private static void drawFloorAndGoal(Board board) {
 		StdDraw.setPenColor(Color.LIGHT_GRAY);
@@ -104,6 +108,7 @@ public class UI {
 			StdDraw.filledSquare(win.x(), board.getHeight() - 1 - win.y(), 0.48);
 		}
 	}
+	
 	/**
 	 * Plays the fall animation
 	 * @param block
@@ -138,7 +143,9 @@ public class UI {
 	 * @param message the text to display
 	 */
 	private static void drawEndScreen(Color background, Color textColor, String message) {
-		if(!enabled) return;
+		if(!enabled) {
+			return;
+		}
 
 		// clear() fills the entire canvas with one color
 		StdDraw.clear(background);
@@ -160,20 +167,6 @@ public class UI {
 		StdDraw.show();
 	}
 
-	/** Small helper class holding a point with decimal coordinates (Point only holds ints). */
-	private static class DoublePoint {
-		public double x, y;
-		public DoublePoint(double x, double y) {
-			this.x = x;
-			this.y = y;
-		}
-
-		@Override
-		public String toString() {
-			return String.format("%f, %f", this.x, this.y);
-		}
-	}
-
 	/**
 	 * Draws the position graph (from Board) on top of the board: a dot for every
 	 * block position and a line for every possible move between them.
@@ -184,7 +177,9 @@ public class UI {
 	 */
 	// NOTE: Will not refresh screen, that needs to be done by the caller.
 	private static void drawGraph(Board board) {
-		if(!(enabled && isGraphEnabled)) return;
+		if(!(enabled && isGraphEnabled)) {
+			return;
+		}
 
 		// Groups graph vertices by the grid cell they are drawn in
 		SeparateChainingHashST<Point, ArrayList<Integer>> pointToOccupantVertices = new SeparateChainingHashST<>();
@@ -243,4 +238,23 @@ public class UI {
     	}
 
     }
+	
+	/**
+	 * Every draw function acts as a layer, as such, one can not be said to be the "final" layer drawn before showing
+	 * it to the user. As such, this responsibility is given to whoever calls the draw functions. This is with the 
+	 * exception of the win/lose screens, as those are the only layers when they are called.
+	 */
+	public static void show() {
+		StdDraw.show();
+	}
+	
+	/**
+	 * Uses the default way of drawing layers so that the user doesn't have to write it.
+	 */
+	public static void drawGame(Block block, Board board) {
+		drawBoard(board);
+		drawBlock(block, board);
+		drawGraph(board);
+		show();
+	}
 }

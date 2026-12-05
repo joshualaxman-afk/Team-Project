@@ -1,9 +1,5 @@
 package TeamProject;
 
-import edu.princeton.cs.algs4.StdOut;
-
-import java.util.ArrayList;
-
 import edu.princeton.cs.algs4.StdDraw;
 
 /**
@@ -16,7 +12,6 @@ public class Game {
 	// Set to true when the player wins or loses; stops the main loop
 	private static boolean gameOver = false;
 	private static boolean won = false; // true only if the game ended in a win
-	private static boolean lost = false; // true only if the game ended in a loss
 
 	// Getters and setter for testing
 	public static boolean isGameOver() {
@@ -58,7 +53,7 @@ public class Game {
 	private static Block block;
 	private static Board board;
 	private static int currentBoardIndex = 0;
-
+	private static int GAME_ADVANCE_TIME_MILLISECONDS = 20;
 	public static void main(String[] args) {
 		startGame();
 	}
@@ -74,10 +69,15 @@ public class Game {
 		// Set up the StdDraw canvas for this board's dimensions, then draw the first
 		// frame
 		UI.init(board);
-		UI.drawBoard(block, board);
+		
 		// Main loop: poll for keyboard input until the game ends
-
 		while (true) {
+			if(!gameOver) {
+				block.advanceByMilliseconds(GAME_ADVANCE_TIME_MILLISECONDS);
+				UI.drawGame(block, board);
+				block.checkState();
+			}
+			
 			if (StdDraw.hasNextKeyTyped()) {
 				char nextKey = StdDraw.nextKeyTyped();
 				if(!gameOver) {
@@ -93,7 +93,6 @@ public class Game {
 					case 'l':  {
 						for(Direction direction : board.solveBoard(block.getPosition())) {
 							block.move(direction);
-							StdDraw.pause(300);
 						}
 					} break;
 
@@ -106,13 +105,11 @@ public class Game {
 				// Toggle graph visibility.
 				case 'g': { 
 					UI.toggleIsGraphEnabled();
-					UI.drawBoard(block, board);
 				} break;
 
 				// Reset the game.
 				case 'r': {
-					reset(); 
-					UI.drawBoard(block, board);
+					reset();
 				} break;
 				
 				// Select previous/next level.
@@ -129,7 +126,6 @@ public class Game {
 					}
 					
 					reset();
-					UI.drawBoard(block, board);
 				} break;
 
 				default: {} break;
@@ -138,7 +134,7 @@ public class Game {
 			}
 			
 			// Short pause so the loop doesn't hog the CPU
-			StdDraw.pause(20);
+			StdDraw.pause(GAME_ADVANCE_TIME_MILLISECONDS);
 		}
 	}
 
@@ -153,7 +149,6 @@ public class Game {
 		won = false;
 		board = boards[currentBoardIndex];
 		block = new Block(board);
-		UI.drawBoard(block, board);
 	}
 
 	/**
