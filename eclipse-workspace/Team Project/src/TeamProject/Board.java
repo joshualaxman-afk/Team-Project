@@ -221,7 +221,7 @@ public class Board {
 
 	/** Maps Position -> vertex number (the reverse of vertexToPosition). */
 	private SeparateChainingHashST<Position, Integer> positionToVertex = new SeparateChainingHashST<>();
-	
+
 	/**
 	 * Remembers which Direction moves the block from one Position to another. Both
 	 * (a -> b) and (b -> a) are stored, since the reverse move is just the flipped

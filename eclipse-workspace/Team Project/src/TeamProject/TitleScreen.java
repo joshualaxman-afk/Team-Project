@@ -16,10 +16,7 @@ public class TitleScreen {
 
 	/** Shows the title screen and returns when the player presses Play. */
 	public static void show() {
-		StdDraw.setCanvasSize(WIDTH, HEIGHT);
-		StdDraw.setXscale(0, WIDTH);
-		StdDraw.setYscale(0, HEIGHT);
-		StdDraw.enableDoubleBuffering();
+		UI.initTitleCanvas(WIDTH, HEIGHT);
 
 		Button play = new Button(WIDTH / 2.0, 190, 200, 50, "PLAY");
 		Button help = new Button(WIDTH / 2.0, 125, 200, 50, "HOW TO PLAY");
