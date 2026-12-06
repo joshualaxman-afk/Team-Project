@@ -73,9 +73,8 @@ public class Game {
 		// Main loop: poll for keyboard input until the game ends
 		while (true) {
 			if(!gameOver) {
-				block.advanceByMilliseconds(GAME_ADVANCE_TIME_MILLISECONDS);
 				UI.drawGame(block, board);
-				block.checkState();
+				block.advanceByMilliseconds(GAME_ADVANCE_TIME_MILLISECONDS);
 			}
 			
 			if (StdDraw.hasNextKeyTyped()) {

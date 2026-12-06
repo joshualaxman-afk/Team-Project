@@ -79,7 +79,7 @@ public class UI {
 	}
 	
 	public static void drawBlock(Block block, Board board) {
-		if (!enabled || block == null) {
+		if (!enabled || block == null || block.dontDrawBlock()) {
 			return;
 		}
 		
@@ -252,6 +252,10 @@ public class UI {
 	 * Uses the default way of drawing layers so that the user doesn't have to write it.
 	 */
 	public static void drawGame(Block block, Board board) {
+		if(!enabled) {
+			return;
+		}
+
 		drawBoard(board);
 		drawBlock(block, board);
 		drawGraph(board);

@@ -3,6 +3,7 @@ package TeamProject;
 import java.util.ArrayList;
 
 import edu.princeton.cs.algs4.Queue;
+import edu.princeton.cs.algs4.StdDraw;
 
 /**
  * Represents the player-controlled block in the game.
@@ -17,10 +18,12 @@ public class Block {
 	
 	/// Block animation.
 	private static final long MOVEMENT_TIME_MILLISECONDS = 100;
+	private static final long GAME_OVER_TIME_MILLISECONDS = 500;
 	private long millisecondsSinceAnimationStart = 0;
 	private boolean isPlayingAnimation = false;
 	private Pair<Point> startPointTransition;
 	private Pair<Point> endPointTransition;
+	private boolean doGameOverAnimation = false;
 	
 	private static double linearInterp(double start, double end, double time) {
 		
@@ -37,18 +40,25 @@ public class Block {
 		return this.isPlayingAnimation();
 	}
 	
+	public boolean dontDrawBlock() {
+		return !this.isPlayingAnimation && this.doGameOverAnimation;
+	}
+	
 	public static record BlockDrawInfo(DoublePoint startPoint, DoublePoint halfSize) {
 		public BlockDrawInfo flipFromBoard(Board board) {
 			DoublePoint flipPoint = new DoublePoint(0, board.getHeight() - 1);
 			return new BlockDrawInfo(flipPoint.subtract(this.startPoint()).abs(), this.halfSize());
 		}
 		
-		public static BlockDrawInfo fromStartAndEndPoints(DoublePoint startPoint, DoublePoint endPoint) {
-			DoublePoint newStartPoint = startPoint.add(endPoint.subtract(startPoint).divide(new DoublePoint(2)));
-			DoublePoint halfSize = new DoublePoint(
+		public static DoublePoint startAndEndPointsToSize(DoublePoint startPoint, DoublePoint endPoint) {
+			return new DoublePoint(
 				Math.max(0.5, endPoint.x - startPoint.x), Math.max(0.5, endPoint.y - startPoint.y)
 			);
-			
+		}
+		
+		public static BlockDrawInfo fromStartAndEndPoints(DoublePoint startPoint, DoublePoint endPoint) {
+			DoublePoint newStartPoint = startPoint.add(endPoint.subtract(startPoint).divide(new DoublePoint(2)));
+			DoublePoint halfSize = BlockDrawInfo.startAndEndPointsToSize(startPoint, endPoint);
 			return new BlockDrawInfo(newStartPoint, halfSize);
 		}
 	}
@@ -62,16 +72,35 @@ public class Block {
 			).flipFromBoard(board);
 		}
 		
-		double time = (double)(this.millisecondsSinceAnimationStart) / MOVEMENT_TIME_MILLISECONDS;
-		return BlockDrawInfo.fromStartAndEndPoints(
-			linearInterp(
-				new DoublePoint(startPointTransition.first()), new DoublePoint(startPointTransition.second()), time
-			),
-			
-			linearInterp(
-				new DoublePoint(endPointTransition.first()), new DoublePoint(endPointTransition.second()), time
-			)
-		).flipFromBoard(board);
+		double time = (double)(this.millisecondsSinceAnimationStart) / (
+			this.doGameOverAnimation ? GAME_OVER_TIME_MILLISECONDS : MOVEMENT_TIME_MILLISECONDS
+		);
+		
+		if(this.doGameOverAnimation) {
+			return new BlockDrawInfo(
+				linearInterp(
+					new DoublePoint(startPointTransition.first()), new DoublePoint(endPointTransition.second()), time
+				),
+				
+				linearInterp(
+					BlockDrawInfo.startAndEndPointsToSize(
+						new DoublePoint(startPointTransition.first()), new DoublePoint(endPointTransition.first())
+					),
+					
+					new DoublePoint(0), time
+				)
+			).flipFromBoard(board);
+		} else {
+			return BlockDrawInfo.fromStartAndEndPoints(
+				linearInterp(
+					new DoublePoint(startPointTransition.first()), new DoublePoint(startPointTransition.second()), time
+				),
+				
+				linearInterp(
+					new DoublePoint(endPointTransition.first()), new DoublePoint(endPointTransition.second()), time
+				)
+			).flipFromBoard(board);
+		}
 	}
 	
 	private void playAnimationToPosition(Position newPosition) {
@@ -80,11 +109,15 @@ public class Block {
 		
 		Point[] oldPositionPoints = oldPosition.points();
 		Point[] newPositionPoints = newPosition.points();
-		this.startPointTransition = new Pair<>(oldPositionPoints[0], newPositionPoints[0]);
-		this.endPointTransition = new Pair<>(
-			oldPositionPoints[oldPositionPoints.length - 1], newPositionPoints[newPositionPoints.length - 1]
+		this.startPointTransition = new Pair<>(
+			oldPositionPoints[0], 
+			this.doGameOverAnimation ? newPositionPoints[newPositionPoints.length - 1] : newPositionPoints[0]
 		);
 		
+		this.endPointTransition = new Pair<>(
+			oldPositionPoints[oldPositionPoints.length - 1], newPositionPoints[newPositionPoints.length - 1]
+		);	
+
 		this.millisecondsSinceAnimationStart = 0;
 		this.isPlayingAnimation = true;
 	}
@@ -172,13 +205,27 @@ public class Block {
 	
 	/// Updating block state.
 	public void advanceByMilliseconds(long advanceMilliseconds) {
-		if(!this.movementQueue.isEmpty() && !this.isPlayingAnimation) {
-			this.playAnimationToPosition(this.position.goToDirection(movementQueue.dequeue()));
+		this.checkState();
+		
+		if(!this.movementQueue.isEmpty() && !this.isPlayingAnimation && !this.doGameOverAnimation) {
+			Position nextPosition = this.position.goToDirection(movementQueue.dequeue());
+			if(
+				(this.board.isFailurePosition(nextPosition) || this.board.isWinPosition(nextPosition)) && 
+				!this.doGameOverAnimation
+			) {
+				this.movementQueue = new Queue<>();
+				this.doGameOverAnimation = true;
+			}
+			
+			this.playAnimationToPosition(nextPosition);
 		}
 		
 		if(this.isPlayingAnimation) {
 			this.millisecondsSinceAnimationStart += advanceMilliseconds;
-			if(this.millisecondsSinceAnimationStart >= MOVEMENT_TIME_MILLISECONDS) {
+			if(
+				(!this.doGameOverAnimation && this.millisecondsSinceAnimationStart >= MOVEMENT_TIME_MILLISECONDS) ||
+				(this.doGameOverAnimation && this.millisecondsSinceAnimationStart >= GAME_OVER_TIME_MILLISECONDS)
+			) {
 				this.isPlayingAnimation = false;
 			}
 		}
