@@ -97,6 +97,7 @@ public class Game {
 	/**
 	 * Gameplay keys: movement, solver, graph toggle, restart, level change and
 	 * opening the pause menu.
+	 * 
 	 * @param key is the key that was pressed
 	 */
 	private static void handlePlayKey(char key) {
@@ -125,9 +126,7 @@ public class Game {
 				break;
 
 			case 'l': {
-				for (Direction direction : board.solveBoard(block.getPosition())) {
-					block.move(direction);
-				}
+				showSolution();
 			}
 				break;
 
@@ -157,6 +156,15 @@ public class Game {
 		default: {
 		}
 			break;
+		}
+	}
+
+	/**
+	 * Shows the solution to the current board.
+	 */
+	public static void showSolution() {
+		for (Direction direction : board.solveBoard(block.getPosition())) {
+			block.move(direction);
 		}
 	}
 

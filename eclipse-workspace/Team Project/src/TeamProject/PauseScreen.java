@@ -19,6 +19,7 @@ public class PauseScreen implements Screen {
 			
 			UI.isFullscreen() ? "Windowed" : "Fullscreen",
 			"Graph: " + (UI.isGraphEnabled() ? "On" : "Off"),
+			"Show Solution",
 			"Back to Title",
 			"Quit"
 		};
@@ -62,8 +63,10 @@ public class PauseScreen implements Screen {
 		case 1: Game.reset(); break;                    // Restart (reset returns to PLAY)
 		case 2: UI.toggleFullscreen(); break;
 		case 3: UI.toggleIsGraphEnabled(); break;
-		case 4: Game.startGame(); break; // Back to title screen
-		case 5: System.exit(0); break;                 // Quit
+		case 4: Game.setScreen(Game.PLAY); Game.showSolution(); break;
+		
+		case 5: Game.startGame(); break; // Back to title screen
+		case 6: System.exit(0); break;                 // Quit
 		default: break;
 		}
 	}
