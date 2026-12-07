@@ -174,12 +174,20 @@ public class UI {
 		StdDraw.setXscale(centerX() - viewHalfWidth(), centerX() + viewHalfWidth());
 		StdDraw.setYscale(centerY() - viewHalfHeight(), centerY() + viewHalfHeight());
 	}
-
-	private static void makeFrameFullscreen(GraphicsDevice gd) {
+	
+	/**
+	 * Be able to get the JFrame used by the UI in order to be able to use things like {@code FontMetrics}.
+	 * @return The JFrame used by the UI.
+	 */
+	public static JFrame getUiJFrame() {
 		Object o = getStdDrawField("frame");
 		if (!(o instanceof JFrame))
-			return;
-		JFrame frame = (JFrame) o;
+			return null;
+		return (JFrame) o;
+	}
+
+	private static void makeFrameFullscreen(GraphicsDevice gd) {
+		JFrame frame = getUiJFrame();
 		frame.dispose(); // must be non-displayable to change decorations
 		frame.setUndecorated(true);
 		frame.pack();
@@ -219,6 +227,14 @@ public class UI {
 
 	public static int boardPixelWidth() {
 		return boardWidth * CELL_PIXEL_SIZE;
+	}
+	
+	public static int canvasWidth() {
+		return canvasW;
+	}
+	
+	public static int canvasHeight() {
+		return canvasH;
 	}
 
 	// ------------------------------------------------------------------
@@ -262,24 +278,13 @@ public class UI {
 		}
 	}
 
-	public static void playFallAnimation(Block block, Board board) {
-		if (!enabled || block == null)
-			return;
-		final int FRAMES = 30;
-		for (int i = 1; i <= FRAMES; i++) {
-			double temp = i / (double) FRAMES;
-			double fall = temp * temp;
-			double size = 0.6 * (1 - 0.8 * fall); // Shrinks size of block as it falls
-		}
-	}
-
 	/** Kept for compatibility; the drawing now lives in EndScreen. */
 	public static void drawWinScreen() {
-		EndScreen.draw(true, StdDraw.mouseX(), StdDraw.mouseY());
+		EndScreen.draw(true, StdDraw.mouseX(), StdDraw.mouseY(), StdDraw.isMousePressed());
 	}
 
 	public static void drawLoseScreen() {
-		EndScreen.draw(false, StdDraw.mouseX(), StdDraw.mouseY());
+		EndScreen.draw(false, StdDraw.mouseX(), StdDraw.mouseY(), StdDraw.isMousePressed());
 	}
 
 	/**

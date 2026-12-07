@@ -72,7 +72,8 @@ class BlockTest {
 	void uprightMoveUpLiesVertically() {
 		Block block = blockAt(new Position(2, 2));
 		block.moveUp();
-		assertArrayEquals(new Point[] { new Point(2, 3), new Point(2, 4) }, block.getPosition().points());
+		block.processMovementsWithoutAnimation();
+		assertArrayEquals(new Point[] { new Point(2, 0), new Point(2, 1) }, block.getPosition().points());
 		assertFalse(lost());
 		assertFalse(won());
 	}
@@ -81,7 +82,8 @@ class BlockTest {
 	void uprightMoveDownLiesVertically() {
 		Block block = blockAt(new Position(2, 2));
 		block.moveDown();
-		assertArrayEquals(new Point[] { new Point(2, 0), new Point(2, 1) }, block.getPosition().points());
+		block.processMovementsWithoutAnimation();
+		assertArrayEquals(new Point[] { new Point(2, 3), new Point(2, 4) }, block.getPosition().points());
 		assertFalse(lost());
 	}
 
@@ -89,6 +91,7 @@ class BlockTest {
 	void uprightMoveLeftLiesHorizontally() {
 		Block block = blockAt(new Position(2, 2));
 		block.moveLeft();
+		block.processMovementsWithoutAnimation();
 		assertArrayEquals(new Point[] { new Point(0, 2), new Point(1, 2) }, block.getPosition().points());
 		assertFalse(lost());
 	}
@@ -97,6 +100,7 @@ class BlockTest {
 	void uprightMoveRightLiesHorizontally() {
 		Block block = blockAt(new Position(2, 2));
 		block.moveRight();
+		block.processMovementsWithoutAnimation();
 		assertArrayEquals(new Point[] { new Point(3, 2), new Point(4, 2) }, block.getPosition().points());
 		assertFalse(lost());
 	}
@@ -107,6 +111,7 @@ class BlockTest {
 	void horizontalBlockMoveRightStandsUp() {
 		Block block = blockAt(new Position(2, 2, 3, 2));
 		block.moveRight();
+		block.processMovementsWithoutAnimation();
 		assertArrayEquals(new Point[] { new Point(4, 2) }, block.getPosition().points());
 	}
 
@@ -114,6 +119,7 @@ class BlockTest {
 	void horizontalBlockMoveLeftStandsUp() {
 		Block block = blockAt(new Position(2, 2, 3, 2));
 		block.moveLeft();
+		block.processMovementsWithoutAnimation();
 		assertArrayEquals(new Point[] { new Point(1, 2) }, block.getPosition().points());
 	}
 
@@ -121,34 +127,39 @@ class BlockTest {
 	void horizontalBlockMoveUpSlides() {
 		Block block = blockAt(new Position(2, 2, 3, 2));
 		block.moveUp();
-		assertArrayEquals(new Point[] { new Point(2, 3), new Point(3, 3) }, block.getPosition().points());
+		block.processMovementsWithoutAnimation();
+		assertArrayEquals(new Point[] { new Point(2, 1), new Point(3, 1) }, block.getPosition().points());
 	}
 
 	@Test
 	void horizontalBlockMoveDownSlides() {
 		Block block = blockAt(new Position(2, 2, 3, 2));
 		block.moveDown();
-		assertArrayEquals(new Point[] { new Point(2, 1), new Point(3, 1) }, block.getPosition().points());
+		block.processMovementsWithoutAnimation();
+		assertArrayEquals(new Point[] { new Point(2, 3), new Point(3, 3) }, block.getPosition().points());
 	}
 
 	@Test
 	void verticalBlockMoveUpStandsUp() {
 		Block block = blockAt(new Position(2, 2, 2, 3));
 		block.moveUp();
-		assertArrayEquals(new Point[] { new Point(2, 4) }, block.getPosition().points());
+		block.processMovementsWithoutAnimation();
+		assertArrayEquals(new Point[] { new Point(2, 1) }, block.getPosition().points());
 	}
 
 	@Test
 	void verticalBlockMoveDownStandsUp() {
 		Block block = blockAt(new Position(2, 2, 2, 3));
 		block.moveDown();
-		assertArrayEquals(new Point[] { new Point(2, 1) }, block.getPosition().points());
+		block.processMovementsWithoutAnimation();
+		assertArrayEquals(new Point[] { new Point(2, 4) }, block.getPosition().points());
 	}
 
 	@Test
 	void verticalBlockMoveLeftSlides() {
 		Block block = blockAt(new Position(2, 2, 2, 3));
 		block.moveLeft();
+		block.processMovementsWithoutAnimation();
 		assertArrayEquals(new Point[] { new Point(1, 2), new Point(1, 3) }, block.getPosition().points());
 	}
 
@@ -156,6 +167,7 @@ class BlockTest {
 	void verticalBlockMoveRightSlides() {
 		Block block = blockAt(new Position(2, 2, 2, 3));
 		block.moveRight();
+		block.processMovementsWithoutAnimation();
 		assertArrayEquals(new Point[] { new Point(3, 2), new Point(3, 3) }, block.getPosition().points());
 	}
 
@@ -166,6 +178,7 @@ class BlockTest {
 		Block block = blockAt(new Position(2, 2));
 		block.moveUp();
 		block.moveDown();
+		block.processMovementsWithoutAnimation();
 		assertArrayEquals(new Point[] { new Point(2, 2) }, block.getPosition().points());
 	}
 
@@ -174,6 +187,7 @@ class BlockTest {
 		Block block = blockAt(new Position(2, 2));
 		block.moveRight();
 		block.moveLeft();
+		block.processMovementsWithoutAnimation();
 		assertArrayEquals(new Point[] { new Point(2, 2) }, block.getPosition().points());
 	}
 
@@ -183,6 +197,7 @@ class BlockTest {
 	void fallingOffLeftEdgeLoses() {
 		Block block = blockAt(new Position(0, 2));
 		block.moveLeft(); // lands on (-1,2) and (-2,2)
+		block.processMovementsWithoutAnimation();
 		assertTrue(lost());
 		assertFalse(won());
 	}
@@ -190,7 +205,8 @@ class BlockTest {
 	@Test
 	void fallingOffBottomEdgeLoses() {
 		Block block = blockAt(new Position(2, 1));
-		block.moveDown(); // lands on (2,0) and (2,-1)
+		block.moveUp(); // lands on (2,0) and (2,-1)
+		block.processMovementsWithoutAnimation();
 		assertTrue(lost());
 	}
 
@@ -199,6 +215,7 @@ class BlockTest {
 		// Lying block with only one end hanging off the board
 		Block block = blockAt(new Position(4, 2));
 		block.moveRight(); // lands on (5,2) and (6,2); x=6 is out of bounds
+		block.processMovementsWithoutAnimation();
 		assertTrue(lost());
 	}
 
@@ -213,6 +230,7 @@ class BlockTest {
 		board = new Board(level, '#', 'S', 'G');
 		Block block = blockAt(new Position(0, 2));
 		block.moveRight(); // lands on (1,2) and (2,2); (2,2) is a gap
+		block.processMovementsWithoutAnimation();
 		assertTrue(lost());
 	}
 
@@ -221,7 +239,8 @@ class BlockTest {
 	@Test
 	void verticalBlockStandingOnGoalWins() {
 		Block block = blockAt(new Position(5, 3, 5, 4));
-		block.moveUp(); // stands up on (5,5), the goal
+		block.moveDown(); // stands up on (5,5), the goal
+		block.processMovementsWithoutAnimation();
 		assertTrue(won());
 		assertFalse(lost());
 	}
@@ -230,6 +249,7 @@ class BlockTest {
 	void horizontalBlockStandingOnGoalWins() {
 		Block block = blockAt(new Position(3, 5, 4, 5));
 		block.moveRight(); // stands up on (5,5), the goal
+		block.processMovementsWithoutAnimation();
 		assertTrue(won());
 		assertFalse(lost());
 	}
@@ -240,6 +260,7 @@ class BlockTest {
 	    // (5,5) is the goal, (5,4) is floor, so the block is supported but not upright.
 	    Block block = blockAt(new Position(5, 3));
 	    block.moveUp();
+	    block.processMovementsWithoutAnimation();
 	    assertFalse(won());
 	    assertFalse(lost());
 	}

@@ -31,6 +31,7 @@ public class Game {
 		return gameOver && !won;
 	}
 
+	// Levels that the player can select.
 	public final static Board[] boards = {
 			new Board('#', 'S', 'G', "###      ", "#S#      ", "#######  ", " ########", "    ##G  "),
 
@@ -50,12 +51,19 @@ public class Game {
 		return board;
 	}
 
+	/**
+	 * This is the entry point of the program, being a thin wrapper around {@code Game.startGame}.
+	 * @param args
+	 */
 	public static void main(String[] args) {
 		startGame();
 	}
 
+	/**
+	 * Get the game started, called by the entry point of the program: {@code Game.main}.
+	 */
 	public static void startGame() {
-		UI.setFullscreen(true); // start in fullscreen, including the title screen
+		UI.setFullscreen(false);
 		TitleScreen.show();
 		currentBoardIndex = 0;
 		reset();
@@ -126,7 +134,7 @@ public class Game {
 				break;
 
 			case 'l': {
-				showSolution();
+				solveLevel();
 			}
 				break;
 
@@ -159,14 +167,6 @@ public class Game {
 		}
 	}
 
-	/**
-	 * Shows the solution to the current board.
-	 */
-	public static void showSolution() {
-		for (Direction direction : board.solveBoard(block.getPosition())) {
-			block.move(direction);
-		}
-	}
 
 	/** Switches the active screen. */
 	public static void setScreen(Screen screen) {
@@ -178,6 +178,13 @@ public class Game {
 	public static void changeLevel(int delta) {
 		currentBoardIndex = Math.floorMod(currentBoardIndex + delta, boards.length);
 		reset();
+	}
+	
+	/** Move the block in a way that solves the level */
+	public static void solveLevel() {
+		for (Direction direction : board.solveBoard(block.getPosition())) {
+			block.move(direction);
+		}
 	}
 
 	/**
@@ -196,7 +203,6 @@ public class Game {
 	public static void lostGame() {
 		gameOver = true;
 		won = false;
-		UI.playFallAnimation(block, board);
 		UI.drawLoseScreen();
 	}
 

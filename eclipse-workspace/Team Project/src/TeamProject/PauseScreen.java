@@ -9,9 +9,7 @@ import edu.princeton.cs.algs4.StdDraw;
  * Pause menu drawn over a frozen, slightly dimmed copy of the game. 
  * @author joshualaxman
  */
-
 public class PauseScreen implements Screen {
-
 	private static Button[] buttons() {
 		String[] labels = {
 			"Resume",
