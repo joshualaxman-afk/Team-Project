@@ -101,6 +101,15 @@ public class Board {
 		this.buildGraph();
 	}
 
+	/**
+	 * This is a helper function that makes it convenient to construct boards by not needing to construct an array.
+	 * It is a thin wrapper around the Board constructor that takes in board lines as an array.
+	 * 
+	 * @param blockChar
+	 * @param startingChar
+	 * @param winChar
+	 * @param boardLines
+	 */
 	public Board(char blockChar, char startingChar, char winChar, String... boardLines) {
 		this(boardLines, blockChar, startingChar, winChar);
 	}

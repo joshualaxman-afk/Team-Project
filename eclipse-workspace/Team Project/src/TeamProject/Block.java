@@ -17,12 +17,35 @@ public class Block {
 	private final Position startingPosition;
 	
 	/// Block animation.
+	// For animation, the block can go through two different animations: One for movement, and one for a game over.
+	// Since having a game over should be dramatic, it gets more screen time compared to movements, which are expected
+	// to be swift by the user.
+	//
+	// For animations, the standard unit of time is the millisecond, as this is what StdDraw.pause() uses as well, 
+	// therefore this choice of unit of time is for consistency.
 	private static final long MOVEMENT_TIME_MILLISECONDS = 100;
 	private static final long GAME_OVER_TIME_MILLISECONDS = 500;
-	private long millisecondsSinceAnimationStart = 0;
+	
+	// These variables keep track of the progress a block has made on an animation. Since the block gets updated every
+	// frame, we can't just keep redrawing it in the same function over the course of the animation. Since other stuff
+	// happens in the game, we must update for one frame, exit the function, and leave to let others carry on with
+	// their business.
+	
+	// The block doesn't always play an animation, so we need a way to keep track of that.
 	private boolean isPlayingAnimation = false;
+	
+	// The block completes the animation after a certain course of time, we base this on the milliseconds elapsed since
+	// the previous frame was drawn, and use it to advance the block through time. Keeping track of how many milliseconds
+	// have elapsed is the primary job of this variable.
+	private long millisecondsSinceAnimationStart = 0;
+	
+	// As is fundamental to animation, you get from point A to point B. Therefore, since this is for animation, we must
+	// know our start and end places in order to be able to interpolate between them in a linear fashion. Since this is
+	// a transition from one place to another, the suffix "Transition" is used.
 	private Pair<Point> startPointTransition;
 	private Pair<Point> endPointTransition;
+	
+	// Since there only is two types of animation that the block can do, a boolean can express which one to do.
 	private boolean doGameOverAnimation = false;
 	
 	private static double linearInterp(double start, double end, double time) {
@@ -36,26 +59,76 @@ public class Block {
 		return new DoublePoint(linearInterp(start.x, end.x, time), linearInterp(start.y, end.y, time));
 	}
 	
+	/**
+	 * Is the block in the middle of playing an animation?
+	 * 
+	 * @return Whether or not the block is in the middle of playing an animation.
+	 */
 	public boolean isPlayingAnimation() {
 		return this.isPlayingAnimation();
 	}
 	
+	/**
+	 * {@code UI.drawBlock} has no clue about the internal animation state of the block, as such, in order to not draw
+	 * the block when it shouldn't (For example, when the player wins/loses), we give this function in order to give them
+	 * the ability of knowing whether or not the block should be drawn.
+	 * 
+	 * When the game over animation is being played, the player sees the block shrink down into nothingness as it falls
+	 * into the void of doom. As such, it would not make much sense to see the block snap back to where it was as if 
+	 * nothing happened once the game over animation is done.
+	 * 
+	 * @return Whether or not to draw the block.
+	 */
 	public boolean dontDrawBlock() {
 		return !this.isPlayingAnimation && this.doGameOverAnimation;
 	}
 	
+	/**
+	 * Implementation has shown that {@code StdDraw.filledRectangle} can be difficult to work with, as it uses
+	 * half of the width and height as information for how big it should draw the rectangle. I suspect this is done
+	 * to keep consistency with drawing circles, which, while consistent, is farily strangle. As such, the block can
+	 * export the information needed to call this function easily without getting weird looking results.
+	 */
 	public static record BlockDrawInfo(DoublePoint startPoint, DoublePoint halfSize) {
+		
+		/**
+		 * In this program, the board text seen in {@code Board} is taken as the primary figure of authority for how
+		 * the "correct" way to look at the board is. Because of this, the origin is at the top-left corner, which is
+		 * upside down to how {@code StdDraw} views things. In order to fix this conflict, information on how to draw
+		 * the block can be flipped vertically.
+		 * 
+		 * @param board
+		 * @return Information to draw the block but flipped upside-down (Or right-side up depending on your perspective).
+		 * Either way, it will flip the block vertically with respect to the board's height.
+		 */
 		public BlockDrawInfo flipFromBoard(Board board) {
 			DoublePoint flipPoint = new DoublePoint(0, board.getHeight() - 1);
 			return new BlockDrawInfo(flipPoint.subtract(this.startPoint()).abs(), this.halfSize());
 		}
 		
+		/**
+		 * Since block uses start and end points for the dimensions of the rectangle, this means that it is incompatible
+		 * with how {@code StdDraw} views things, which is through position and size. In order to reconcile this, a way
+		 * to convert start and end points into a size is provided.
+		 * 
+		 * @param startPoint
+		 * @param endPoint
+		 * @return The size needed to draw 
+		 */
 		public static DoublePoint startAndEndPointsToSize(DoublePoint startPoint, DoublePoint endPoint) {
 			return new DoublePoint(
 				Math.max(0.5, endPoint.x - startPoint.x), Math.max(0.5, endPoint.y - startPoint.y)
 			);
 		}
 		
+		/**
+		 * This builds on {@code BlockDrawInfo.startAndEndPointsToSize} to provide a convenient way of plugging in a start
+		 * and end point to get a BlockDrawInfo that can be passed into {@code StdDraw.filledRectangle}.
+		 * 
+		 * @param startPoint
+		 * @param endPoint
+		 * @return A {@code BlockDrawInfo} from a start and end point.
+		 */
 		public static BlockDrawInfo fromStartAndEndPoints(DoublePoint startPoint, DoublePoint endPoint) {
 			DoublePoint newStartPoint = startPoint.add(endPoint.subtract(startPoint).divide(new DoublePoint(2)));
 			DoublePoint halfSize = BlockDrawInfo.startAndEndPointsToSize(startPoint, endPoint);
@@ -63,6 +136,14 @@ public class Block {
 		}
 	}
 	
+	/**
+	 * Since the block updates animation per frame, this means that, at each time it's updated, it will be transitioning
+	 * between its previous position and next position. Since UI draws everything every frame, it will need to know how
+	 * to draw the block on a particular frame.
+	 * 
+	 * @param board
+	 * @return Information on how to the the block at a particular frame/point in time.
+	 */
 	public BlockDrawInfo getCurrentBlockDrawInfo(Board board) {
 		if(!this.isPlayingAnimation) {
 			Point[] points = this.position.points();
@@ -162,12 +243,36 @@ public class Block {
 	
 	/// Block movement logic.
 	private Queue<Direction> movementQueue = new Queue<>();
+	
 	// Public movement methods: each one just picks a direction and
 	// delegates to the shared move() helper.
-	public void moveUp()    { move(Direction.UP); }
-	public void moveDown()  { move(Direction.DOWN); }
-	public void moveLeft()  { move(Direction.LEFT); }
-	public void moveRight() { move(Direction.RIGHT); }
+	/**
+	 * Helper function to move up. Internally, this is just a thin wrapper around {@code Block.move}.
+	 */
+	public void moveUp() { 
+		move(Direction.UP); 
+	}
+	
+	/**
+	 * Helper function to move down. Internally, this is just a thin wrapper around {@code Block.move}.
+	 */
+	public void moveDown() { 
+		move(Direction.DOWN); 
+	}
+	
+	/**
+	 * Helper function to move left. Internally, this is just a thin wrapper around {@code Block.move}.
+	 */
+	public void moveLeft()  {
+		move(Direction.LEFT); 
+	}
+	
+	/**
+	 * Helper function to move right. Internally, this is just a thin wrapper around {@code Block.move}.
+	 */
+	public void moveRight() {
+		move(Direction.RIGHT); 
+	}
 
 	/**
 	 * Moves the block one step in the given direction, then checks
@@ -204,6 +309,28 @@ public class Block {
 	}
 	
 	/// Updating block state.
+	/**
+	 * Since testing code relies on the premise that it can check the blocks position without needing to go animate it.
+	 * This provides a way for a test to send movements, and then see the result of them in order to compare it against
+	 * an expected result.
+	 */
+	public void processMovementsWithoutAnimation() {
+		while(!this.movementQueue.isEmpty()) {
+			this.position = this.position.goToDirection(movementQueue.dequeue());
+			this.checkState();
+			if(this.board.isFailurePosition(this.position) || this.board.isWinPosition(this.position)) {
+				break;
+			}
+		}
+	}
+	
+	/**
+	 * Since the block is animation-oriented, this is the driver function that carries that block's state, both
+	 * game logic and animation, forward. And it will do so by a specified amount of milliseconds to advance the block
+	 * by.
+	 * 
+	 * @param advanceMilliseconds
+	 */
 	public void advanceByMilliseconds(long advanceMilliseconds) {
 		this.checkState();
 		

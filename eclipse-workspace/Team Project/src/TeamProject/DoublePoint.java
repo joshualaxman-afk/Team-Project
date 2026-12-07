@@ -1,7 +1,7 @@
 package TeamProject;
 
 /** 
- * Small helper class holding a point with decimal coordinates (Point only holds ints).
+ * Small helper class holding a point with decimal coordinates (As {@code Point} only holds integers).
  * 
  * @author Nathan Phillips
  * @author Joshua Laxman
